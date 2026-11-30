@@ -230,8 +230,8 @@ class DailyEntriesIntegrationTest extends AbstractWebIntegrationTest {
                 // failures are matched by entry (points), not by position: request order is not part of the contract
                 .andExpect(jsonPath(failureCodesOfEntryWithPoints(950), contains(List.of("UNKNOWN_GAME"))))
                 .andExpect(jsonPath(failureCodesOfEntryWithPoints(940), contains(List.of("UNKNOWN_PLAYER"))))
-                .andExpect(jsonPath(failureCodesOfEntryWithPoints(930), contains(List.of("ILLEGAL_SUBMISSION_TIMESTAMP"))))
-                .andExpect(jsonPath(failureCodesOfEntryWithPoints(920), contains(List.of("FUTURE_SUBMISSION_TIMESTAMP"))));
+                .andExpect(jsonPath(failureCodesOfEntryWithPoints(930), contains(List.of("PREMATURE_SUBMISSION"))))
+                .andExpect(jsonPath(failureCodesOfEntryWithPoints(920), contains(List.of("FUTURE_SUBMISSION"))));
 
         assertThat(dailyEntryJpaRepository.findAll())
                 .extracting(DailyEntryJpaEntity::getPoints)

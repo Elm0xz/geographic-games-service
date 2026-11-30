@@ -246,7 +246,7 @@ class DailyEntriesServiceTest {
         //then
         assertThat(result.successList()).isEmpty();
         assertThat(result.failureList()).hasSize(1);
-        assertThat(result.failureList().get(0).reasons()).containsExactly(AddDailyEntryFailure.Reason.FUTURE_SUBMISSION_TIMESTAMP);
+        assertThat(result.failureList().get(0).reasons()).containsExactly(AddDailyEntryFailure.Reason.FUTURE_SUBMISSION);
 
         verify(saveDailyEntryPort).saveAll(List.of());
     }
@@ -275,7 +275,7 @@ class DailyEntriesServiceTest {
         } else {
             assertThat(result.successList()).isEmpty();
             assertThat(result.failureList()).singleElement()
-                    .satisfies(it -> assertThat(it.reasons()).containsExactly(AddDailyEntryFailure.Reason.ILLEGAL_SUBMISSION_TIMESTAMP));
+                    .satisfies(it -> assertThat(it.reasons()).containsExactly(AddDailyEntryFailure.Reason.PREMATURE_SUBMISSION));
         }
     }
 
@@ -331,7 +331,7 @@ class DailyEntriesServiceTest {
         //then
         assertThat(result.successList()).isEmpty();
         assertThat(result.failureList()).singleElement()
-                .satisfies(it -> assertThat(it.reasons()).containsExactly(AddDailyEntryFailure.Reason.ILLEGAL_SUBMISSION_TIMESTAMP));
+                .satisfies(it -> assertThat(it.reasons()).containsExactly(AddDailyEntryFailure.Reason.PREMATURE_SUBMISSION));
     }
 
     @Test
@@ -355,7 +355,7 @@ class DailyEntriesServiceTest {
         assertThat(result.successList()).isEmpty();
         assertThat(result.failureList()).hasSize(1);
         assertThat(result.failureList().stream().map(AddDailyEntryFailure::reasons))
-                .contains(List.of(AddDailyEntryFailure.Reason.FUTURE_SUBMISSION_TIMESTAMP,
+                .contains(List.of(AddDailyEntryFailure.Reason.FUTURE_SUBMISSION,
                         AddDailyEntryFailure.Reason.UNKNOWN_GAME,
                         AddDailyEntryFailure.Reason.UNKNOWN_PLAYER));
 
@@ -414,7 +414,7 @@ class DailyEntriesServiceTest {
         assertThat(result.successList()).hasSize(1);
         assertThat(result.successList().get(0).entry().points()).isEqualTo(950);
         assertThat(result.failureList()).hasSize(1);
-        assertThat(result.failureList().get(0).reasons()).containsExactly(AddDailyEntryFailure.Reason.FUTURE_SUBMISSION_TIMESTAMP);
+        assertThat(result.failureList().get(0).reasons()).containsExactly(AddDailyEntryFailure.Reason.FUTURE_SUBMISSION);
 
         ArgumentCaptor<List<DailyEntry>> savedCaptor = ArgumentCaptor.forClass(List.class);
         verify(saveDailyEntryPort).saveAll(savedCaptor.capture());
@@ -526,7 +526,7 @@ class DailyEntriesServiceTest {
             assertThat(appender.list.get(1).getFormattedMessage())
                     .contains("Mapster", "UnknownPlayer", date.toString(), "UNKNOWN_PLAYER");
             assertThat(appender.list.get(2).getFormattedMessage())
-                    .contains("UnknownGame", "UnknownPlayer", futureDate.toString(), List.of("FUTURE_SUBMISSION_TIMESTAMP", "UNKNOWN_GAME", "UNKNOWN_PLAYER").toString());
+                    .contains("UnknownGame", "UnknownPlayer", futureDate.toString(), List.of("FUTURE_SUBMISSION", "UNKNOWN_GAME", "UNKNOWN_PLAYER").toString());
         } finally {
             logger.detachAppender(appender);
             appender.stop();

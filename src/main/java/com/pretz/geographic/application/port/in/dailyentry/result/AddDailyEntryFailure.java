@@ -20,8 +20,8 @@ public record AddDailyEntryFailure(AddDailyEntryCommand failedCommand, List<Reas
         UNKNOWN_GAME,
         UNKNOWN_PLAYER,
         INVALID_DATE, //TODO currently unused; re-use for dates earlier than the first game results once archival data is backfilled
-        FUTURE_SUBMISSION_TIMESTAMP, //entry timestamp is in the future
-        ILLEGAL_SUBMISSION_TIMESTAMP, //entry timestamp is earlier than the game reset on entry date
+        FUTURE_SUBMISSION,
+        PREMATURE_SUBMISSION, //entry timestamp is earlier than the game reset on entry date
         WEEK_CLOSED,
         SUPERSEDED //entry timestamp was equal or later than incumbent entry
     }
