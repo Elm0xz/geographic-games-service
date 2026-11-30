@@ -22,8 +22,4 @@ public final class TestTime {
 
     private TestTime() {
     }
-
-    public static RankingCalendar rankingCalendarAt(String instant) {
-        return new RankingCalendar(Clock.fixed(Instant.parse(instant), RANKING_ZONE), RANKING_OFFSET);
-    }
 }

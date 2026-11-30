@@ -2,14 +2,19 @@ package com.pretz.geographic.application.domain.validation;
 
 import org.junit.jupiter.api.Test;
 
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 
-import static com.pretz.geographic.TestTime.rankingCalendarAt;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class DailyRankingDateValidatorTest {
 
+    private static final ZoneId RANKING_ZONE = ZoneId.of("Europe/Warsaw");
+    private static final Duration RANKING_OFFSET = Duration.ofHours(8);
     private static final LocalDate DATE = LocalDate.of(2026, 8, 11);
 
     @Test
@@ -33,5 +38,9 @@ class DailyRankingDateValidatorTest {
         //when, then
         assertThatCode(() -> validator.validateRankingDate(DATE)).doesNotThrowAnyException();
         assertThatCode(() -> validator.validateRankingInterval(DATE.minusDays(3), DATE)).doesNotThrowAnyException();
+    }
+
+    private static RankingCalendar rankingCalendarAt(String instant) {
+        return new RankingCalendar(Clock.fixed(Instant.parse(instant), RANKING_ZONE), RANKING_OFFSET);
     }
 }

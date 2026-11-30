@@ -4,11 +4,18 @@ import com.pretz.geographic.application.domain.model.Week;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-import static com.pretz.geographic.TestTime.rankingCalendarAt;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneId;
+
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class WeekValidatorTest {
+
+    private static final ZoneId RANKING_ZONE = ZoneId.of("Europe/Warsaw");
+    private static final Duration RANKING_OFFSET = Duration.ofHours(8);
 
     @ParameterizedTest
     @CsvSource({
@@ -45,5 +52,9 @@ class WeekValidatorTest {
 
         //when, then
         assertThatCode(() -> validator.validate(Week.of(year, week))).doesNotThrowAnyException();
+    }
+
+    private static RankingCalendar rankingCalendarAt(String instant) {
+        return new RankingCalendar(Clock.fixed(Instant.parse(instant), RANKING_ZONE), RANKING_OFFSET);
     }
 }

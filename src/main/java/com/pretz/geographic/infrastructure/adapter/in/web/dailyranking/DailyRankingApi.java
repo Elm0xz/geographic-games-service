@@ -14,8 +14,7 @@ public interface DailyRankingApi {
 
     /**
      * Returns daily rankings of all active games that have results on the date. Responds with
-     * {@code 400 INVALID_DATE} when results of the date are not ready yet: they are from the next day, 8:00 AM
-     * Europe/Warsaw by default.
+     * {@code 400 INVALID_DATE} when results of the date are not ready yet.
      */
     @GetMapping
     ResponseEntity<List<DailyRankingResponseDto>> getDailyRankings(@RequestParam LocalDate date);

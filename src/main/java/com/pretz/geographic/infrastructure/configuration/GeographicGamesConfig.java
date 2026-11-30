@@ -46,16 +46,6 @@ import java.util.List;
 public class GeographicGamesConfig {
 
     @Bean
-    Clock rankingClock(RankingProperties rankingProperties) {
-        return Clock.system(rankingProperties.timezone());
-    }
-
-    @Bean
-    RankingCalendar rankingCalendar(Clock clock, RankingProperties rankingProperties) {
-        return new RankingCalendar(clock, rankingProperties.offset());
-    }
-
-    @Bean
     AddDailyEntriesUseCase addDailyEntriesUseCase(SaveDailyEntryPort saveDailyEntryPort,
                                                   DailyEntryReferenceValidationManager dailyEntryReferenceValidationManager,
                                                   DailyEntryContextualValidationManager dailyEntryContextualValidationManager,
@@ -101,6 +91,16 @@ public class GeographicGamesConfig {
     @Bean
     PlayerService playerService(LoadPlayerPort loadPlayerPort, SavePlayerPort savePlayerPort) {
         return new PlayerService(loadPlayerPort, savePlayerPort);
+    }
+
+    @Bean
+    Clock rankingClock(RankingProperties rankingProperties) {
+        return Clock.system(rankingProperties.timezone());
+    }
+
+    @Bean
+    RankingCalendar rankingCalendar(Clock clock, RankingProperties rankingProperties) {
+        return new RankingCalendar(clock, rankingProperties.offset());
     }
 
     @Bean

@@ -33,7 +33,7 @@ class WeekTest {
         Week tenthWeekOf2021 = Week.of(2021, 10);
 
         //when, then
-        assertThat(List.of(tenthWeekOf2021, lastWeekOf2020, firstWeekOf2021).stream().sorted().toList())
+        assertThat(Stream.of(tenthWeekOf2021, lastWeekOf2020, firstWeekOf2021).sorted().toList())
                 .containsExactly(lastWeekOf2020, firstWeekOf2021, tenthWeekOf2021);
         assertThat(firstWeekOf2021.isAfter(lastWeekOf2020)).isTrue();
         assertThat(lastWeekOf2020.isAfter(firstWeekOf2021)).isFalse();

@@ -4,22 +4,26 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 
-import static com.pretz.geographic.TestTime.CLOCK;
-import static com.pretz.geographic.TestTime.rankingCalendarAt;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class RankingCalendarTest {
 
+    private static final ZoneId RANKING_ZONE = ZoneId.of("Europe/Warsaw");
+    private static final Duration RANKING_OFFSET = Duration.ofHours(8);
+
     @ParameterizedTest
     @CsvSource({
-            //summer time
+            //summer time (UTC+2)
             "2026-08-12T05:59:59Z, 2026-08-11",
             "2026-08-12T06:00:00Z, 2026-08-12",
-            //winter time
+            //winter time (UTC+1)
             "2026-12-02T06:59:59Z, 2026-12-01",
             "2026-12-02T07:00:00Z, 2026-12-02",
             //change to summer time
@@ -31,7 +35,7 @@ class RankingCalendarTest {
             //ranking zone is already in the next day
             "2026-08-11T22:30:00Z, 2026-08-11"
     })
-    void shouldChangeCurrentDateAtEightLocalTime(String now, LocalDate expectedDate) {
+    void shouldChangeCurrentDateOnceOffsetPassedInRankingZone(String now, LocalDate expectedDate) {
 
         //when
         var currentDate = rankingCalendarAt(now).currentDate();
@@ -44,7 +48,11 @@ class RankingCalendarTest {
     void shouldRejectNegativeOffset() {
 
         //when, then
-        assertThatThrownBy(() -> new RankingCalendar(CLOCK, Duration.ofHours(-1)))
+        assertThatThrownBy(() -> new RankingCalendar(Clock.system(RANKING_ZONE), Duration.ofHours(-1)))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    private static RankingCalendar rankingCalendarAt(String instant) {
+        return new RankingCalendar(Clock.fixed(Instant.parse(instant), RANKING_ZONE), RANKING_OFFSET);
     }
 }

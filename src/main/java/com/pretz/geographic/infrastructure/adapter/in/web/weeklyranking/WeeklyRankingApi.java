@@ -14,7 +14,7 @@ public interface WeeklyRankingApi {
     /**
      * Returns weekly rankings of all active games for the ISO week, calculating the missing ones. A calculated ranking
      * closes its week for new entries of the game. Responds with {@code 400 INVALID_DATE} when the week doesn't exist
-     * or its results are not ready yet: they are from the following Monday, 8:00 AM Europe/Warsaw by default.
+     * or is not yet allowed to be closed.
      */
     @GetMapping
     ResponseEntity<FullWeeklyRankingsResponseDto> getWeeklyRankings(@RequestParam Year year, @RequestParam int week);
