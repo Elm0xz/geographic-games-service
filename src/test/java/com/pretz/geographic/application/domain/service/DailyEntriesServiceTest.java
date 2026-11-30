@@ -228,7 +228,7 @@ class DailyEntriesServiceTest {
     }
 
     @Test
-    void shouldReturnInvalidDateFailureWhenSubmittedAtIsInFutureInBatch() {
+    void shouldReturnFutureTimestampFailureWhenSubmittedAtIsInFutureInBatch() {
 
         //given
         Game game = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD, RANKING_ZONE);
@@ -246,7 +246,7 @@ class DailyEntriesServiceTest {
         //then
         assertThat(result.successList()).isEmpty();
         assertThat(result.failureList()).hasSize(1);
-        assertThat(result.failureList().get(0).reasons()).containsExactly(AddDailyEntryFailure.Reason.INVALID_DATE);
+        assertThat(result.failureList().get(0).reasons()).containsExactly(AddDailyEntryFailure.Reason.FUTURE_SUBMISSION_TIMESTAMP);
 
         verify(saveDailyEntryPort).saveAll(List.of());
     }
@@ -355,7 +355,7 @@ class DailyEntriesServiceTest {
         assertThat(result.successList()).isEmpty();
         assertThat(result.failureList()).hasSize(1);
         assertThat(result.failureList().stream().map(AddDailyEntryFailure::reasons))
-                .contains(List.of(AddDailyEntryFailure.Reason.INVALID_DATE,
+                .contains(List.of(AddDailyEntryFailure.Reason.FUTURE_SUBMISSION_TIMESTAMP,
                         AddDailyEntryFailure.Reason.UNKNOWN_GAME,
                         AddDailyEntryFailure.Reason.UNKNOWN_PLAYER));
 
@@ -414,7 +414,7 @@ class DailyEntriesServiceTest {
         assertThat(result.successList()).hasSize(1);
         assertThat(result.successList().get(0).entry().points()).isEqualTo(950);
         assertThat(result.failureList()).hasSize(1);
-        assertThat(result.failureList().get(0).reasons()).containsExactly(AddDailyEntryFailure.Reason.INVALID_DATE);
+        assertThat(result.failureList().get(0).reasons()).containsExactly(AddDailyEntryFailure.Reason.FUTURE_SUBMISSION_TIMESTAMP);
 
         ArgumentCaptor<List<DailyEntry>> savedCaptor = ArgumentCaptor.forClass(List.class);
         verify(saveDailyEntryPort).saveAll(savedCaptor.capture());
@@ -526,7 +526,7 @@ class DailyEntriesServiceTest {
             assertThat(appender.list.get(1).getFormattedMessage())
                     .contains("Mapster", "UnknownPlayer", date.toString(), "UNKNOWN_PLAYER");
             assertThat(appender.list.get(2).getFormattedMessage())
-                    .contains("UnknownGame", "UnknownPlayer", futureDate.toString(), List.of("INVALID_DATE", "UNKNOWN_GAME", "UNKNOWN_PLAYER").toString());
+                    .contains("UnknownGame", "UnknownPlayer", futureDate.toString(), List.of("FUTURE_SUBMISSION_TIMESTAMP", "UNKNOWN_GAME", "UNKNOWN_PLAYER").toString());
         } finally {
             logger.detachAppender(appender);
             appender.stop();

@@ -18,7 +18,7 @@ public interface DailyEntriesApi {
      * <ul>
      *     <li><b>200 OK</b>: the batch was processed. The body lists accepted entries ({@code NEW} or {@code CORRECTED})
      *     and rejected entries with their reasons. A batch where every entry was rejected still returns 200.
-     *     Among others, an entry is rejected when submitted in the future ({@code INVALID_DATE}) or before its game was
+     *     Among others, an entry is rejected when submitted in the future ({@code FUTURE_SUBMISSION_TIMESTAMP}) or before its game was
      *     reset on the entry date ({@code ILLEGAL_SUBMISSION_TIMESTAMP}); it may be submitted any time later as long as
      *     the week is open.</li>
      *     <li><b>400 Bad Request</b> ({@code VALIDATION_ERROR}, {@code MALFORMED_REQUEST}): the request is
