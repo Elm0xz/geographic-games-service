@@ -4,7 +4,6 @@ import com.pretz.geographic.application.domain.model.DailyEntry;
 import com.pretz.geographic.application.domain.model.DailyEntryId;
 import com.pretz.geographic.application.domain.model.DailyEntryKey;
 import com.pretz.geographic.application.domain.model.DailyRankingKey;
-import com.pretz.geographic.application.port.in.dailyentry.AddDailyEntryCommand;
 import com.pretz.geographic.application.port.in.dailyentry.result.AddDailyEntriesResult;
 import com.pretz.geographic.application.port.in.dailyentry.result.AddDailyEntryFailure;
 import com.pretz.geographic.application.port.in.dailyentry.result.AddDailyEntrySuccess;
@@ -80,12 +79,7 @@ public class DailyEntryDuplicatesResolver {
     }
 
     private void addToFailures(List<AddDailyEntryFailure> detectedFailures, DailyEntry entry) {
-        detectedFailures.add(new AddDailyEntryFailure(new AddDailyEntryCommand(
-                new AddDailyEntryCommand.GameRef(entry.game().gameId().id(), entry.game().name()),
-                new AddDailyEntryCommand.PlayerRef(entry.player().playerId().id(), entry.player().name()),
-                entry.date(),
-                entry.points(),
-                entry.submittedAt()), List.of(SUPERSEDED)));
+        detectedFailures.add(AddDailyEntryFailure.of(entry, SUPERSEDED));
     }
 
     private List<AddDailyEntrySuccess> buildEntriesToSave(Map<DailyEntryKey, EntryResolutionState> entriesAndTimestamps,

@@ -12,6 +12,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.util.List;
 
+import static com.pretz.geographic.TestTime.RANKING_ZONE;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -35,13 +36,13 @@ class GamePersistenceAdapterTest extends AbstractPostgresDataJpaTest {
     @BeforeEach
     void setupExistingGame() {
         jdbcTemplate.execute("TRUNCATE TABLE game RESTART IDENTITY CASCADE");
-        game = mapper.toDomain(repository.save(new GameJpaEntity("Mapster", ScoringSystem.STANDARD)));
+        game = mapper.toDomain(repository.save(new GameJpaEntity("Mapster", ScoringSystem.STANDARD, RANKING_ZONE)));
     }
 
     @Test
     void shouldLoadGamesByIds() {
         //given
-        var otherGame = mapper.toDomain(repository.save(new GameJpaEntity("WhenTaken", ScoringSystem.STANDARD)));
+        var otherGame = mapper.toDomain(repository.save(new GameJpaEntity("WhenTaken", ScoringSystem.STANDARD, RANKING_ZONE)));
         //when
         var result = adapter.loadGames(List.of(game.gameId().id(), otherGame.gameId().id()));
         //then
@@ -51,7 +52,7 @@ class GamePersistenceAdapterTest extends AbstractPostgresDataJpaTest {
     @Test
     void shouldLoadAllGames() {
         //given
-        var otherGame = mapper.toDomain(repository.save(new GameJpaEntity("WhenTaken", ScoringSystem.STANDARD)));
+        var otherGame = mapper.toDomain(repository.save(new GameJpaEntity("WhenTaken", ScoringSystem.STANDARD, RANKING_ZONE)));
         //when
         var result = adapter.loadAllGames();
         //then
@@ -63,9 +64,9 @@ class GamePersistenceAdapterTest extends AbstractPostgresDataJpaTest {
         //given
         repository.deleteAllInBatch();
         var games = repository.saveAll(
-                        List.of(new GameJpaEntity("Mapster", ScoringSystem.STANDARD),
-                                new GameJpaEntity("WhenTaken", ScoringSystem.STANDARD),
-                                new GameJpaEntity("Geogrid", ScoringSystem.STANDARD)))
+                        List.of(new GameJpaEntity("Mapster", ScoringSystem.STANDARD, RANKING_ZONE),
+                                new GameJpaEntity("WhenTaken", ScoringSystem.STANDARD, RANKING_ZONE),
+                                new GameJpaEntity("Geogrid", ScoringSystem.STANDARD, RANKING_ZONE)))
                 .stream().map(it -> mapper.toDomain(it)).toList();
         //when
         var result = adapter.loadActiveGames();
@@ -86,24 +87,27 @@ class GamePersistenceAdapterTest extends AbstractPostgresDataJpaTest {
     @Test
     void shouldSaveGameWithGeneratedId() {
         //when
-        var result = adapter.save(new Game(null, "Geogrid", ScoringSystem.STANDARD));
+        var result = adapter.save(new Game(null, "Geogrid", ScoringSystem.STANDARD, RANKING_ZONE));
         //then
         assertThat(result.gameId().id()).isNotNull();
         assertThat(repository.findById(result.gameId().id()))
-                .hasValueSatisfying(it -> assertThat(it.getName()).isEqualTo(result.name()));
+                .hasValueSatisfying(it -> {
+                    assertThat(it.getName()).isEqualTo(result.name());
+                    assertThat(it.getResetTimezone()).isEqualTo(RANKING_ZONE);
+                });
     }
 
     @Test
     void shouldThrowAlreadyExistsWhenSavingGameWithTakenName() {
         //when, then
-        assertThatThrownBy(() -> adapter.save(new Game(null, "Mapster", ScoringSystem.STANDARD)))
+        assertThatThrownBy(() -> adapter.save(new Game(null, "Mapster", ScoringSystem.STANDARD, RANKING_ZONE)))
                 .isInstanceOf(GameAlreadyExistsException.class);
     }
 
     @Test
     void shouldSaveGameWhoseNameDiffersOnlyInCase() {
         //when
-        var result = adapter.save(new Game(null, "mapster", ScoringSystem.STANDARD));
+        var result = adapter.save(new Game(null, "mapster", ScoringSystem.STANDARD, RANKING_ZONE));
         //then
         assertThat(result.gameId().id()).isNotNull();
     }

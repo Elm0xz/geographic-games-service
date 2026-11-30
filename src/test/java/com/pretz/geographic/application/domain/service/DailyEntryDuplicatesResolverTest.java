@@ -22,6 +22,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
+import static com.pretz.geographic.TestTime.RANKING_ZONE;
 import static com.pretz.geographic.application.port.in.dailyentry.result.AddDailyEntryFailure.Reason.SUPERSEDED;
 import static com.pretz.geographic.application.port.in.dailyentry.result.AddDailyEntryFailure.Reason.UNKNOWN_GAME;
 import static com.pretz.geographic.application.port.in.dailyentry.result.AddDailyEntrySuccess.DailyEntrySuccess.CORRECTED;
@@ -39,7 +40,7 @@ class DailyEntryDuplicatesResolverTest {
     private static final Instant MIDDLE = DATE.atTime(12, 0).toInstant(UTC);
     private static final Instant LATE = DATE.atTime(18, 0).toInstant(UTC);
 
-    private final Game game = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD);
+    private final Game game = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD, RANKING_ZONE);
     private final Player player1 = new Player(new PlayerId(1L), "Player1");
     private final Player player2 = new Player(new PlayerId(2L), "Player2");
 

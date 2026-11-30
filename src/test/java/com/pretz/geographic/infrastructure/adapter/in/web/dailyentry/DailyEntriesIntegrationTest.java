@@ -29,6 +29,7 @@ import java.time.temporal.IsoFields;
 import java.util.List;
 import java.util.stream.Stream;
 
+import static com.pretz.geographic.TestTime.RANKING_ZONE;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
@@ -60,7 +61,7 @@ class DailyEntriesIntegrationTest extends AbstractWebIntegrationTest {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
-    private final Game game = new Game(null, "Mapster", ScoringSystem.STANDARD);
+    private final Game game = new Game(null, "Mapster", ScoringSystem.STANDARD, RANKING_ZONE);
     private final Player player = new Player(null, "Player1");
     private final Player player2 = new Player(null, "Player2");
 
@@ -70,7 +71,7 @@ class DailyEntriesIntegrationTest extends AbstractWebIntegrationTest {
     @BeforeEach
     void initEntities() {
         jdbcTemplate.execute("TRUNCATE TABLE daily_entry, game, player RESTART IDENTITY CASCADE");
-        savedGame = gameJpaRepository.save(new GameJpaEntity(game.name(), game.scoringSystem()));
+        savedGame = gameJpaRepository.save(new GameJpaEntity(game.name(), game.scoringSystem(), game.resetTimezone()));
         savedPlayer = playerJpaRepository.save(new PlayerJpaEntity(player.name()));
         playerJpaRepository.save(new PlayerJpaEntity(player2.name()));
     }
@@ -220,15 +221,17 @@ class DailyEntriesIntegrationTest extends AbstractWebIntegrationTest {
                                 entryJson(1, "Mapster", 1, "Player1", "2026-07-29", 990, "2026-07-29T10:00:00Z"),
                                 entryJson(999, "Unknown", 1, "Player1", "2026-07-29", 950, "2026-07-29T10:00:00Z"),
                                 entryJson(1, "Mapster", 999, "Unknown", "2026-07-29", 940, "2026-07-29T10:00:00Z"),
-                                entryJson(1, "Mapster", 2, "Player2", "2026-07-29", 930, "2026-07-28T10:00:00Z"))))
+                                entryJson(1, "Mapster", 2, "Player2", "2026-07-29", 930, "2026-07-28T10:00:00Z"),
+                                entryJson(1, "Mapster", 2, "Player2", "2026-08-12", 920, "2026-08-12T10:00:01Z"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.successes", hasSize(1)))
                 .andExpect(jsonPath("$.successes[0].points").value(990))
-                .andExpect(jsonPath("$.failures", hasSize(3)))
+                .andExpect(jsonPath("$.failures", hasSize(4)))
                 // failures are matched by entry (points), not by position: request order is not part of the contract
                 .andExpect(jsonPath(failureCodesOfEntryWithPoints(950), contains(List.of("UNKNOWN_GAME"))))
                 .andExpect(jsonPath(failureCodesOfEntryWithPoints(940), contains(List.of("UNKNOWN_PLAYER"))))
-                .andExpect(jsonPath(failureCodesOfEntryWithPoints(930), contains(List.of("INVALID_DATE"))));
+                .andExpect(jsonPath(failureCodesOfEntryWithPoints(930), contains(List.of("ILLEGAL_SUBMISSION_TIMESTAMP"))))
+                .andExpect(jsonPath(failureCodesOfEntryWithPoints(920), contains(List.of("INVALID_DATE"))));
 
         assertThat(dailyEntryJpaRepository.findAll())
                 .extracting(DailyEntryJpaEntity::getPoints)

@@ -2,15 +2,16 @@ package com.pretz.geographic.application.domain.validation;
 
 import com.pretz.geographic.application.domain.model.Week;
 
-import java.time.LocalDate;
-import java.time.temporal.IsoFields;
-
 public class WeekValidator {
 
-    private static final String INVALID_RANKING_MESSAGE = "Weekly ranking is available only for past weeks, but %s %s is current or in the future";
+    private static final String INVALID_RANKING_MESSAGE = "Weekly ranking is available only for weeks with results ready, but week %d-W%02d is current or in the future";
     private static final String INVALID_INTERVAL_MESSAGE = "Start week %d-W%02d of the interval must not be after its end week %d-W%02d";
-    private static final String YEAR = "year";
-    private static final String WEEK = "week";
+
+    private final RankingCalendar rankingCalendar;
+
+    public WeekValidator(RankingCalendar rankingCalendar) {
+        this.rankingCalendar = rankingCalendar;
+    }
 
     public void validateInterval(Week from, Week to) {
         if (from.isAfter(to)) {
@@ -19,11 +20,12 @@ public class WeekValidator {
         validate(to);
     }
 
+    /**
+     * Assumes that the client sends all entries of the week before requesting its results.
+     */
     public void validate(Week week) {
-
-        if (week.year() > LocalDate.now().getYear())
-            throw new InvalidDateException(String.format(INVALID_RANKING_MESSAGE, YEAR, week.year()));
-        else if (week.year() == LocalDate.now().getYear() && week.week() >= LocalDate.now().get(IsoFields.WEEK_OF_WEEK_BASED_YEAR))
-            throw new InvalidDateException(String.format(INVALID_RANKING_MESSAGE, WEEK, week.week()));
+        if (!Week.of(rankingCalendar.currentDate()).isAfter(week)) {
+            throw new InvalidDateException(String.format(INVALID_RANKING_MESSAGE, week.year(), week.week()));
+        }
     }
 }

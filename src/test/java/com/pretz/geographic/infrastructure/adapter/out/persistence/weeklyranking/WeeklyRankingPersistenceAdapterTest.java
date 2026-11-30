@@ -25,8 +25,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import java.util.List;
 import java.util.Set;
 
+import static com.pretz.geographic.TestTime.RANKING_ZONE;
 import static org.assertj.core.api.Assertions.assertThat;
-
 
 @Import({WeeklyRankingPersistenceAdapter.class, WeeklyRankingPersistenceMapper.class,
         GamePersistenceMapper.class, PlayerPersistenceMapper.class})
@@ -61,13 +61,13 @@ class WeeklyRankingPersistenceAdapterTest extends AbstractPostgresDataJpaTest {
     void setup() {
         jdbcTemplate.execute("TRUNCATE TABLE weekly_position, weekly_ranking, game, player RESTART IDENTITY CASCADE");
 
-        GameJpaEntity savedGame1 = gameRepository.save(new GameJpaEntity("Game1", ScoringSystem.STANDARD));
-        GameJpaEntity savedGame2 = gameRepository.save(new GameJpaEntity("Game2", ScoringSystem.STANDARD));
+        GameJpaEntity savedGame1 = gameRepository.save(new GameJpaEntity("Game1", ScoringSystem.STANDARD, RANKING_ZONE));
+        GameJpaEntity savedGame2 = gameRepository.save(new GameJpaEntity("Game2", ScoringSystem.STANDARD, RANKING_ZONE));
         PlayerJpaEntity savedPlayer1 = playerRepository.save(new PlayerJpaEntity("Player1"));
         PlayerJpaEntity savedPlayer2 = playerRepository.save(new PlayerJpaEntity("Player2"));
 
-        game1 = new Game(new GameId(savedGame1.getId()), savedGame1.getName(), savedGame1.getScoringSystem());
-        game2 = new Game(new GameId(savedGame2.getId()), savedGame2.getName(), savedGame2.getScoringSystem());
+        game1 = new Game(new GameId(savedGame1.getId()), savedGame1.getName(), savedGame1.getScoringSystem(), savedGame1.getResetTimezone());
+        game2 = new Game(new GameId(savedGame2.getId()), savedGame2.getName(), savedGame2.getScoringSystem(), savedGame2.getResetTimezone());
         player1 = new Player(new PlayerId(savedPlayer1.getId()), savedPlayer1.getName());
         player2 = new Player(new PlayerId(savedPlayer2.getId()), savedPlayer2.getName());
     }

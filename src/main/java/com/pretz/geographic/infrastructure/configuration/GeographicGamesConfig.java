@@ -2,7 +2,9 @@ package com.pretz.geographic.infrastructure.configuration;
 
 import com.pretz.geographic.application.domain.service.BaseWeeklyRankingCalculator;
 import com.pretz.geographic.application.domain.service.DailyEntriesService;
+import com.pretz.geographic.application.domain.validation.dailyentry.DailyEntryContextualChainValidator;
 import com.pretz.geographic.application.domain.validation.dailyentry.DailyEntryContextualValidationManager;
+import com.pretz.geographic.application.domain.validation.dailyentry.DailyEntryContextualValidator;
 import com.pretz.geographic.application.domain.service.DailyEntryDuplicatesResolver;
 import com.pretz.geographic.application.domain.validation.dailyentry.DailyEntryReferenceChainValidator;
 import com.pretz.geographic.application.domain.validation.dailyentry.DailyEntryReferenceValidationManager;
@@ -10,13 +12,15 @@ import com.pretz.geographic.application.domain.validation.dailyentry.DailyEntryR
 import com.pretz.geographic.application.domain.service.DailyRankingService;
 import com.pretz.geographic.application.domain.service.GameService;
 import com.pretz.geographic.application.domain.service.PlayerService;
-import com.pretz.geographic.application.domain.validation.dailyentry.DailyEntryDateValidator;
+import com.pretz.geographic.application.domain.validation.dailyentry.DailyEntryFutureSubmissionValidator;
 import com.pretz.geographic.application.domain.validation.dailyentry.DailyEntryGameValidator;
 import com.pretz.geographic.application.domain.validation.dailyentry.DailyEntryPlayerValidator;
 import com.pretz.geographic.application.domain.service.WeeklyRankingCalculator;
 import com.pretz.geographic.application.domain.service.WeeklyRankingService;
-import com.pretz.geographic.application.domain.validation.RankingDateValidator;
+import com.pretz.geographic.application.domain.validation.DailyRankingDateValidator;
+import com.pretz.geographic.application.domain.validation.RankingCalendar;
 import com.pretz.geographic.application.domain.validation.WeekValidator;
+import com.pretz.geographic.application.domain.validation.dailyentry.DailyEntryResetTimeValidator;
 import com.pretz.geographic.application.domain.validation.dailyentry.DailyEntryWeekClosureValidator;
 import com.pretz.geographic.application.port.in.GetDailyRankingUseCase;
 import com.pretz.geographic.application.port.in.GetWeeklyRankingUseCase;
@@ -29,14 +33,27 @@ import com.pretz.geographic.application.port.out.SaveDailyEntryPort;
 import com.pretz.geographic.application.port.out.SaveGamePort;
 import com.pretz.geographic.application.port.out.SavePlayerPort;
 import com.pretz.geographic.application.port.out.SaveWeeklyRankingPort;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
 
+import java.time.Clock;
 import java.util.List;
 
 @Configuration
+@EnableConfigurationProperties(RankingProperties.class)
 public class GeographicGamesConfig {
+
+    @Bean
+    Clock rankingClock(RankingProperties rankingProperties) {
+        return Clock.system(rankingProperties.timezone());
+    }
+
+    @Bean
+    RankingCalendar rankingCalendar(Clock clock, RankingProperties rankingProperties) {
+        return new RankingCalendar(clock, rankingProperties.offset());
+    }
 
     @Bean
     AddDailyEntriesUseCase addDailyEntriesUseCase(SaveDailyEntryPort saveDailyEntryPort,
@@ -53,11 +70,11 @@ public class GeographicGamesConfig {
     @Bean
     GetDailyRankingUseCase getDailyRankingUseCase(LoadGamePort loadGamePort,
                                                   LoadDailyEntriesPort loadDailyEntriesPort,
-                                                  RankingDateValidator rankingDateValidator) {
+                                                  DailyRankingDateValidator dailyRankingDateValidator) {
         return new DailyRankingService(
                 loadGamePort,
                 loadDailyEntriesPort,
-                rankingDateValidator);
+                dailyRankingDateValidator);
     }
 
     @Bean
@@ -77,8 +94,8 @@ public class GeographicGamesConfig {
     }
 
     @Bean
-    GameService gameService(LoadGamePort loadGamePort, SaveGamePort saveGamePort) {
-        return new GameService(loadGamePort, saveGamePort);
+    GameService gameService(LoadGamePort loadGamePort, SaveGamePort saveGamePort, RankingProperties rankingProperties) {
+        return new GameService(loadGamePort, saveGamePort, rankingProperties.timezone());
     }
 
     @Bean
@@ -87,13 +104,13 @@ public class GeographicGamesConfig {
     }
 
     @Bean
-    RankingDateValidator rankingDateValidator() {
-        return new RankingDateValidator();
+    DailyRankingDateValidator dailyRankingDateValidator(RankingCalendar rankingCalendar) {
+        return new DailyRankingDateValidator(rankingCalendar);
     }
 
     @Bean
-    WeekValidator weekValidator() {
-        return new WeekValidator();
+    WeekValidator weekValidator(RankingCalendar rankingCalendar) {
+        return new WeekValidator(rankingCalendar);
     }
 
     @Bean
@@ -110,15 +127,16 @@ public class GeographicGamesConfig {
 
     @Bean
     @Primary
-    DailyEntryReferenceValidator dailyEntryReferenceValidator(DailyEntryDateValidator dailyEntryDateValidator,
+    DailyEntryReferenceValidator dailyEntryReferenceValidator(DailyEntryFutureSubmissionValidator dailyEntryFutureSubmissionValidator,
                                                               DailyEntryGameValidator dailyEntryGameValidator,
                                                               DailyEntryPlayerValidator dailyEntryPlayerValidator) {
-        return new DailyEntryReferenceChainValidator(List.of(dailyEntryDateValidator, dailyEntryGameValidator, dailyEntryPlayerValidator));
+        return new DailyEntryReferenceChainValidator(List.of(
+                dailyEntryFutureSubmissionValidator, dailyEntryGameValidator, dailyEntryPlayerValidator));
     }
 
     @Bean
-    DailyEntryDateValidator dateValidator() {
-        return new DailyEntryDateValidator();
+    DailyEntryFutureSubmissionValidator futureSubmissionValidator(Clock clock) {
+        return new DailyEntryFutureSubmissionValidator(clock);
     }
 
     @Bean
@@ -133,8 +151,20 @@ public class GeographicGamesConfig {
 
     @Bean
     DailyEntryContextualValidationManager dailyEntryContextualValidator(LoadWeeklyRankingPort loadWeeklyRankingPort,
-                                                                        DailyEntryWeekClosureValidator dailyEntryWeekClosureValidator) {
-        return new DailyEntryContextualValidationManager(loadWeeklyRankingPort, dailyEntryWeekClosureValidator);
+                                                                        DailyEntryContextualValidator validator) {
+        return new DailyEntryContextualValidationManager(loadWeeklyRankingPort, validator);
+    }
+
+    @Bean
+    @Primary
+    DailyEntryContextualValidator dailyEntryContextualChainValidator(DailyEntryResetTimeValidator dailyEntryResetTimeValidator,
+                                                                     DailyEntryWeekClosureValidator dailyEntryWeekClosureValidator) {
+        return new DailyEntryContextualChainValidator(List.of(dailyEntryResetTimeValidator, dailyEntryWeekClosureValidator));
+    }
+
+    @Bean
+    DailyEntryResetTimeValidator dailyEntryResetTimeValidator() {
+        return new DailyEntryResetTimeValidator();
     }
 
     @Bean

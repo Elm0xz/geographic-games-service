@@ -26,6 +26,8 @@ import java.time.temporal.IsoFields;
 import java.util.List;
 import java.util.stream.Stream;
 
+import static com.pretz.geographic.TestTime.RANKING_ZONE;
+import static com.pretz.geographic.TestTime.TODAY;
 import static java.time.ZoneOffset.UTC;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -53,7 +55,7 @@ public class WeeklyRankingIntegrationTest extends AbstractWebIntegrationTest {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
-    private final Game game1 = new Game(null, "Mapster", ScoringSystem.STANDARD);
+    private final Game game1 = new Game(null, "Mapster", ScoringSystem.STANDARD, RANKING_ZONE);
     private final Player player1 = new Player(null, "Andrzej");
     private final Player player2 = new Player(null, "Ferdynand");
 
@@ -61,7 +63,7 @@ public class WeeklyRankingIntegrationTest extends AbstractWebIntegrationTest {
     void initEntities() {
         jdbcTemplate.execute("TRUNCATE TABLE weekly_ranking, daily_entry, game, player RESTART IDENTITY CASCADE");
         var savedGames = gameJpaRepository.saveAll(List.of(
-                new GameJpaEntity(game1.name(), game1.scoringSystem())));
+                new GameJpaEntity(game1.name(), game1.scoringSystem(), game1.resetTimezone())));
         var savedPlayers = playerJpaRepository.saveAll(List.of(
                 new PlayerJpaEntity(player1.name()),
                 new PlayerJpaEntity(player2.name())));
@@ -148,7 +150,7 @@ public class WeeklyRankingIntegrationTest extends AbstractWebIntegrationTest {
     }
 
     public static Stream<Arguments> invalidWeeks() {
-        LocalDate now = LocalDate.now();
+        LocalDate now = TODAY;
         int currentYear = now.getYear();
         int currentWeek = now.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR);
         return Stream.of(

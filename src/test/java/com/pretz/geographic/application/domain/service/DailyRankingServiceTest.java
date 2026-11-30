@@ -10,7 +10,7 @@ import com.pretz.geographic.application.domain.model.PlayerId;
 import com.pretz.geographic.application.domain.model.ScoringSystem;
 import com.pretz.geographic.application.domain.validation.GameNotFoundException;
 import com.pretz.geographic.application.domain.validation.InvalidDateException;
-import com.pretz.geographic.application.domain.validation.RankingDateValidator;
+import com.pretz.geographic.application.domain.validation.DailyRankingDateValidator;
 import com.pretz.geographic.application.port.out.LoadDailyEntriesPort;
 import com.pretz.geographic.application.port.out.LoadGamePort;
 import org.junit.jupiter.api.BeforeEach;
@@ -27,6 +27,9 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Stream;
 
+import static com.pretz.geographic.TestTime.RANKING_CALENDAR;
+import static com.pretz.geographic.TestTime.RANKING_ZONE;
+import static com.pretz.geographic.TestTime.TODAY;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -46,16 +49,16 @@ class DailyRankingServiceTest {
 
     @BeforeEach
     void setUp() {
-        dailyRankingService = new DailyRankingService(loadGamePort, loadDailyEntriesPort, new RankingDateValidator());
+        dailyRankingService = new DailyRankingService(loadGamePort, loadDailyEntriesPort, new DailyRankingDateValidator(RANKING_CALENDAR));
     }
 
     @Test
     void shouldReturnDailyRankingsForPastDate() {
 
         //given
-        LocalDate pastDate = LocalDate.now().minusDays(1);
-        Game game1 = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD);
-        Game game2 = new Game(new GameId(2L), "WhenTaken", ScoringSystem.STANDARD);
+        LocalDate pastDate = TODAY.minusDays(1);
+        Game game1 = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD, RANKING_ZONE);
+        Game game2 = new Game(new GameId(2L), "WhenTaken", ScoringSystem.STANDARD, RANKING_ZONE);
 
         Player player1 = new Player(new PlayerId(1L), "Player1");
         Player player2 = new Player(new PlayerId(2L), "Player2");
@@ -80,12 +83,12 @@ class DailyRankingServiceTest {
     void shouldReturnDailyRankingsForListOfGamesAndDateInterval() {
 
         //given
-        Game game1 = new Game(new GameId(1L), "WhenTaken", ScoringSystem.STANDARD);
-        Game game2 = new Game(new GameId(2L), "GeoSplit", ScoringSystem.STANDARD);
+        Game game1 = new Game(new GameId(1L), "WhenTaken", ScoringSystem.STANDARD, RANKING_ZONE);
+        Game game2 = new Game(new GameId(2L), "GeoSplit", ScoringSystem.STANDARD, RANKING_ZONE);
 
         List<Game> inputGames = List.of(game1, game2);
 
-        LocalDate monday = LocalDate.now().minusDays(10);
+        LocalDate monday = TODAY.minusDays(10);
         LocalDate tuesday = monday.plusDays(1);
         LocalDate friday = monday.plusDays(4);
         LocalDate sunday = monday.plusDays(6);
@@ -145,7 +148,7 @@ class DailyRankingServiceTest {
     void shouldThrowInvalidDateExceptionWhenDateIsToday() {
 
         //given
-        LocalDate today = LocalDate.now();
+        LocalDate today = TODAY;
 
         //when, then
         assertThatThrownBy(() -> dailyRankingService.getDailyRankings(today))
@@ -157,7 +160,7 @@ class DailyRankingServiceTest {
     void shouldThrowInvalidDateExceptionWhenDateIsInFuture() {
 
         //given
-        LocalDate futureDate = LocalDate.now().plusDays(1);
+        LocalDate futureDate = TODAY.plusDays(1);
 
         //when, then
         assertThatThrownBy(() -> dailyRankingService.getDailyRankings(futureDate))
@@ -172,8 +175,8 @@ class DailyRankingServiceTest {
         //given
         LocalDate from = to.minusDays(7);
 
-        Game game1 = new Game(new GameId(1L), "WhenTaken", ScoringSystem.STANDARD);
-        Game game2 = new Game(new GameId(2L), "GeoSplit", ScoringSystem.STANDARD);
+        Game game1 = new Game(new GameId(1L), "WhenTaken", ScoringSystem.STANDARD, RANKING_ZONE);
+        Game game2 = new Game(new GameId(2L), "GeoSplit", ScoringSystem.STANDARD, RANKING_ZONE);
 
         List<Game> inputGames = List.of(game1, game2);
 
@@ -187,10 +190,10 @@ class DailyRankingServiceTest {
     void shouldReturnDailyRankingsOfAllGamesForDateInterval() {
 
         //given
-        LocalDate from = LocalDate.now().minusDays(5);
+        LocalDate from = TODAY.minusDays(5);
         LocalDate to = from.plusDays(2);
-        Game game1 = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD);
-        Game game2 = new Game(new GameId(2L), "WhenTaken", ScoringSystem.STANDARD);
+        Game game1 = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD, RANKING_ZONE);
+        Game game2 = new Game(new GameId(2L), "WhenTaken", ScoringSystem.STANDARD, RANKING_ZONE);
         Player player1 = new Player(new PlayerId(1L), "Player1");
         Player player2 = new Player(new PlayerId(2L), "Player2");
         DailyEntry g1FromEntry = new DailyEntry(new DailyEntryId(1L), game1, from, player1, 950, SUBMITTED_AT);
@@ -216,9 +219,9 @@ class DailyRankingServiceTest {
     void shouldReturnDailyRankingsOfSingleGameForDateInterval() {
 
         //given
-        LocalDate from = LocalDate.now().minusDays(5);
+        LocalDate from = TODAY.minusDays(5);
         LocalDate to = from.plusDays(2);
-        Game game = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD);
+        Game game = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD, RANKING_ZONE);
         Player player = new Player(new PlayerId(1L), "Player1");
         DailyEntry toEntry = new DailyEntry(new DailyEntryId(1L), game, to, player, 950, SUBMITTED_AT);
         DailyEntry fromEntry = new DailyEntry(new DailyEntryId(2L), game, from, player, 850, SUBMITTED_AT);
@@ -239,9 +242,9 @@ class DailyRankingServiceTest {
     void shouldReturnEmptyListWhenSingleGameHasNoEntriesInDateInterval() {
 
         //given
-        LocalDate from = LocalDate.now().minusDays(5);
+        LocalDate from = TODAY.minusDays(5);
         LocalDate to = from.plusDays(2);
-        Game game = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD);
+        Game game = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD, RANKING_ZONE);
 
         when(loadGamePort.loadGames(List.of(1L))).thenReturn(List.of(game));
         when(loadDailyEntriesPort.loadEntries(List.of(game), from, to)).thenReturn(List.of());
@@ -257,7 +260,7 @@ class DailyRankingServiceTest {
     void shouldThrowGameNotFoundExceptionWhenGameDoesNotExist() {
 
         //given
-        LocalDate from = LocalDate.now().minusDays(5);
+        LocalDate from = TODAY.minusDays(5);
         LocalDate to = from.plusDays(2);
 
         when(loadGamePort.loadGames(List.of(99L))).thenReturn(List.of());
@@ -273,7 +276,7 @@ class DailyRankingServiceTest {
     void shouldThrowInvalidDateExceptionWhenIntervalStartIsAfterItsEnd() {
 
         //given
-        LocalDate to = LocalDate.now().minusDays(5);
+        LocalDate to = TODAY.minusDays(5);
         LocalDate from = to.plusDays(1);
 
         //when, then
@@ -304,8 +307,8 @@ class DailyRankingServiceTest {
 
     private static Stream<Arguments> invalidDates() {
         return Stream.of(
-                Arguments.of(LocalDate.now()),
-                Arguments.of(LocalDate.now().plusDays(2))
+                Arguments.of(TODAY),
+                Arguments.of(TODAY.plusDays(2))
         );
     }
 }
