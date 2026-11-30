@@ -231,7 +231,7 @@ class DailyEntriesIntegrationTest extends AbstractWebIntegrationTest {
                 .andExpect(jsonPath(failureCodesOfEntryWithPoints(950), contains(List.of("UNKNOWN_GAME"))))
                 .andExpect(jsonPath(failureCodesOfEntryWithPoints(940), contains(List.of("UNKNOWN_PLAYER"))))
                 .andExpect(jsonPath(failureCodesOfEntryWithPoints(930), contains(List.of("ILLEGAL_SUBMISSION_TIMESTAMP"))))
-                .andExpect(jsonPath(failureCodesOfEntryWithPoints(920), contains(List.of("INVALID_DATE"))));
+                .andExpect(jsonPath(failureCodesOfEntryWithPoints(920), contains(List.of("FUTURE_SUBMISSION_TIMESTAMP"))));
 
         assertThat(dailyEntryJpaRepository.findAll())
                 .extracting(DailyEntryJpaEntity::getPoints)
