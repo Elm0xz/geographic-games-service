@@ -9,16 +9,20 @@ import com.pretz.geographic.application.port.in.GetGamesUseCase;
 import com.pretz.geographic.application.port.out.LoadGamePort;
 import com.pretz.geographic.application.port.out.SaveGamePort;
 
+import java.time.ZoneId;
 import java.util.List;
+import java.util.Objects;
 
 public class GameService implements GetGamesUseCase, CreateGameUseCase {
 
     private final LoadGamePort loadGamePort;
     private final SaveGamePort saveGamePort;
+    private final ZoneId defaultResetTimezone;
 
-    public GameService(LoadGamePort loadGamePort, SaveGamePort saveGamePort) {
+    public GameService(LoadGamePort loadGamePort, SaveGamePort saveGamePort, ZoneId defaultResetTimezone) {
         this.loadGamePort = loadGamePort;
         this.saveGamePort = saveGamePort;
+        this.defaultResetTimezone = defaultResetTimezone;
     }
 
     @Override
@@ -37,6 +41,7 @@ public class GameService implements GetGamesUseCase, CreateGameUseCase {
 
     @Override
     public Game createGame(CreateGameCommand command) {
-        return saveGamePort.save(new Game(null, command.name(), command.scoringSystem()));
+        var resetTimezone = Objects.requireNonNullElse(command.resetTimezone(), defaultResetTimezone);
+        return saveGamePort.save(new Game(null, command.name(), command.scoringSystem(), resetTimezone));
     }
 }

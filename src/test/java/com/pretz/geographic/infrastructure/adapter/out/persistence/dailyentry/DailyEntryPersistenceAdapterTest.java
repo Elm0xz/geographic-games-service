@@ -28,6 +28,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
+import static com.pretz.geographic.TestTime.RANKING_ZONE;
 import static java.time.ZoneOffset.UTC;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -56,9 +57,9 @@ class DailyEntryPersistenceAdapterTest extends AbstractPostgresDataJpaTest {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
-    private final Game game1 = new Game(null, "Mapster", ScoringSystem.STANDARD);
+    private final Game game1 = new Game(null, "Mapster", ScoringSystem.STANDARD, RANKING_ZONE);
     private final Player player1 = new Player(null, "Player1");
-    private final Game game2 = new Game(null, "WhenTaken", ScoringSystem.STANDARD);
+    private final Game game2 = new Game(null, "WhenTaken", ScoringSystem.STANDARD, RANKING_ZONE);
     private final Player player2 = new Player(null, "Player2");
     private final LocalDate date = LocalDate.of(2026, 6, 30);
     private final Instant noon = date.atTime(12, 0).toInstant(UTC);
@@ -69,8 +70,8 @@ class DailyEntryPersistenceAdapterTest extends AbstractPostgresDataJpaTest {
     void setupGamesAndPlayers() {
         jdbcTemplate.execute("TRUNCATE TABLE daily_entry, game, player RESTART IDENTITY CASCADE");
         savedGames = gameRepository.saveAll(List.of(
-                        new GameJpaEntity(game1.name(), game1.scoringSystem()),
-                        new GameJpaEntity(game2.name(), game2.scoringSystem())))
+                        new GameJpaEntity(game1.name(), game1.scoringSystem(), game1.resetTimezone()),
+                        new GameJpaEntity(game2.name(), game2.scoringSystem(), game2.resetTimezone())))
                 .stream().map(it -> gamePersistenceMapper.toDomain(it))
                 .toList();
         savedPlayers = playerRepository.saveAll(List.of(
@@ -229,7 +230,7 @@ class DailyEntryPersistenceAdapterTest extends AbstractPostgresDataJpaTest {
     @Test
     void shouldFailWhenSavingEntryWithUnknownGameId() {
         // given
-        var unknownGame = new Game(new GameId(999L), "Unknown", ScoringSystem.STANDARD);
+        var unknownGame = new Game(new GameId(999L), "Unknown", ScoringSystem.STANDARD, RANKING_ZONE);
         var entry = entry(unknownGame, date, getPlayer1(), 900);
 
         // when / then

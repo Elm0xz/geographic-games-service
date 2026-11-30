@@ -7,11 +7,14 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
+import java.time.ZoneId;
+
 public record CreateGameRequestDto(
         @NotBlank @Size(max = NameConstraints.MAX_LENGTH) @Pattern(regexp = NameConstraints.PATTERN) String name,
-        ScoringSystem scoringSystem) {
+        ScoringSystem scoringSystem,
+        ZoneId resetTimezone) {
 
     public CreateGameCommand toCommand() {
-        return new CreateGameCommand(name, scoringSystem);
+        return new CreateGameCommand(name, scoringSystem, resetTimezone);
     }
 }

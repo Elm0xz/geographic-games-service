@@ -30,6 +30,9 @@ import java.time.temporal.WeekFields;
 import java.util.List;
 import java.util.stream.Stream;
 
+import static com.pretz.geographic.TestTime.RANKING_CALENDAR;
+import static com.pretz.geographic.TestTime.RANKING_ZONE;
+import static com.pretz.geographic.TestTime.TODAY;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -59,8 +62,8 @@ class WeeklyRankingServiceTest {
 
     private WeeklyRankingService weeklyRankingService;
 
-    private static final Game GAME_1 = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD);
-    private static final Game GAME_2 = new Game(new GameId(2L), "WhenTaken", ScoringSystem.STANDARD);
+    private static final Game GAME_1 = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD, RANKING_ZONE);
+    private static final Game GAME_2 = new Game(new GameId(2L), "WhenTaken", ScoringSystem.STANDARD, RANKING_ZONE);
     private static final Player PLAYER_1 = new Player(new PlayerId(1L), "Player1");
     private static final Player PLAYER_2 = new Player(new PlayerId(2L), "Player2");
 
@@ -70,7 +73,7 @@ class WeeklyRankingServiceTest {
                 loadWeeklyRankingPort,
                 saveWeeklyRankingPort,
                 loadGamePort,
-                new WeekValidator(),
+                new WeekValidator(RANKING_CALENDAR),
                 weeklyRankingCalculator,
                 getDailyRankingUseCase
         );
@@ -291,7 +294,7 @@ class WeeklyRankingServiceTest {
     }
 
     private static Week weeksAgo(int weeks) {
-        return Week.of(LocalDate.now().minusWeeks(weeks));
+        return Week.of(TODAY.minusWeeks(weeks));
     }
 
     private static WeeklyRanking rankingFor(Game game, Week week) {
@@ -305,14 +308,14 @@ class WeeklyRankingServiceTest {
     }
 
     private static Week pastWeek() {
-        LocalDate lastWeekMonday = LocalDate.now().minusWeeks(1).with(WeekFields.ISO.dayOfWeek(), 1);
+        LocalDate lastWeekMonday = TODAY.minusWeeks(1).with(WeekFields.ISO.dayOfWeek(), 1);
         return Week.of(lastWeekMonday);
     }
 
     private static Stream<Arguments> invalidWeeks() {
         return Stream.of(
-                Arguments.of(LocalDate.now()),
-                Arguments.of(LocalDate.now().plusWeeks(3)),
-                Arguments.of(LocalDate.now().plusYears(1)));
+                Arguments.of(TODAY),
+                Arguments.of(TODAY.plusWeeks(3)),
+                Arguments.of(TODAY.plusYears(1)));
     }
 }

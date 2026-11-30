@@ -10,6 +10,8 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
+import java.time.ZoneId;
+
 @Entity
 @Table(name = "game")
 public class GameJpaEntity {
@@ -25,14 +27,18 @@ public class GameJpaEntity {
     @Column(name = "scoring_system", nullable = false)
     private ScoringSystem scoringSystem;
 
+    @Column(name = "reset_timezone", nullable = false)
+    private ZoneId resetTimezone;
+
     //TODO [GEOG-18] add active boolean column to differentiate games that are no longer played (no need to calculate results for them)
 
     protected GameJpaEntity() {
     }
 
-    public GameJpaEntity(String name, ScoringSystem scoringSystem) {
+    public GameJpaEntity(String name, ScoringSystem scoringSystem, ZoneId resetTimezone) {
         this.name = name;
         this.scoringSystem = scoringSystem;
+        this.resetTimezone = resetTimezone;
     }
 
     public Long getId() {
@@ -45,5 +51,9 @@ public class GameJpaEntity {
 
     public ScoringSystem getScoringSystem() {
         return scoringSystem;
+    }
+
+    public ZoneId getResetTimezone() {
+        return resetTimezone;
     }
 }

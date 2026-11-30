@@ -16,7 +16,7 @@ public interface WeeklyRankingReportApi {
      * Returns weekly rankings of all games for ISO weeks between {@code fromYear-W fromWeek} and
      * {@code toYear-W toWeek}, both inclusive, sorted by week and game name. Weeks without a calculated ranking are
      * omitted. Responds with {@code 400 INVALID_DATE} when a week doesn't exist, the start week is after the end week
-     * or the end week is not in the past.
+     * or results of the end week are not ready yet.
      */
     @GetMapping
     ResponseEntity<WeeklyRankingsReportResponseDto> getWeeklyRankings(@RequestParam Year fromYear,

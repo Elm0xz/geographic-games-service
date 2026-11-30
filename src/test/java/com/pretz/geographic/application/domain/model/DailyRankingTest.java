@@ -11,6 +11,8 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Stream;
 
+import static com.pretz.geographic.TestTime.RANKING_ZONE;
+
 class DailyRankingTest {
 
     private static final Instant SUBMITTED_AT = Instant.parse("2026-04-12T10:00:00Z");
@@ -21,7 +23,7 @@ class DailyRankingTest {
     public void shouldReturnListOfEntriesSortedByRank() {
 
         //given
-        Game game = new Game(new GameId(1L), "game1", ScoringSystem.STANDARD);
+        Game game = new Game(new GameId(1L), "game1", ScoringSystem.STANDARD, RANKING_ZONE);
         LocalDate date = LocalDate.of(2026, 4, 12);
 
         DailyEntry player1Entry = new DailyEntry(new DailyEntryId(1L), game, date, new Player(new PlayerId(1L), "Player1"), 830, SUBMITTED_AT);
@@ -43,7 +45,7 @@ class DailyRankingTest {
     public void shouldReturnListOfEntriesSortedByNameIfPointsEqual() {
 
         //given
-        Game game = new Game(new GameId(1L), "game1", ScoringSystem.STANDARD);
+        Game game = new Game(new GameId(1L), "game1", ScoringSystem.STANDARD, RANKING_ZONE);
         LocalDate date = LocalDate.of(2026, 4, 12);
 
         DailyEntry player1Entry = new DailyEntry(new DailyEntryId(1L), game, date, new Player(new PlayerId(1L), "Roman"), 900, SUBMITTED_AT);
@@ -66,7 +68,7 @@ class DailyRankingTest {
     public void shouldReturnWinnerWhenOneExists() {
 
         //given
-        Game game = new Game(new GameId(1L), "game1", ScoringSystem.STANDARD);
+        Game game = new Game(new GameId(1L), "game1", ScoringSystem.STANDARD, RANKING_ZONE);
         LocalDate date = LocalDate.of(2026, 4, 12);
 
         DailyEntry player1Entry = new DailyEntry(new DailyEntryId(1L), game, date, new Player(new PlayerId(1L), "Player1"), 990, SUBMITTED_AT);
@@ -88,7 +90,7 @@ class DailyRankingTest {
     public void shouldReturnAllPlayedTiedForFirstAsWinnersSortedByName() {
 
         //given
-        Game game = new Game(new GameId(1L), "game1", ScoringSystem.STANDARD);
+        Game game = new Game(new GameId(1L), "game1", ScoringSystem.STANDARD, RANKING_ZONE);
         LocalDate date = LocalDate.of(2026, 4, 12);
 
         DailyEntry player1Entry = new DailyEntry(new DailyEntryId(1L), game, date, new Player(new PlayerId(1L), "Mark"), 990, SUBMITTED_AT);
@@ -111,8 +113,8 @@ class DailyRankingTest {
     public void shouldThrowExceptionWhenEntryHasDifferentGameThanRanking() {
 
         //given
-        Game game = new Game(new GameId(1L), "game1", ScoringSystem.STANDARD);
-        Game otherGame = new Game(new GameId(2L), "game2", ScoringSystem.STANDARD);
+        Game game = new Game(new GameId(1L), "game1", ScoringSystem.STANDARD, RANKING_ZONE);
+        Game otherGame = new Game(new GameId(2L), "game2", ScoringSystem.STANDARD, RANKING_ZONE);
         LocalDate date = LocalDate.of(2026, 4, 12);
 
         DailyEntry player1Entry = new DailyEntry(new DailyEntryId(1L), game, date, new Player(new PlayerId(1L), "Player1"), 990, SUBMITTED_AT);
@@ -128,7 +130,7 @@ class DailyRankingTest {
     public void shouldThrowExceptionWhenEntryHasDifferentDateThanRanking() {
 
         //given
-        Game game = new Game(new GameId(1L), "game1", ScoringSystem.STANDARD);
+        Game game = new Game(new GameId(1L), "game1", ScoringSystem.STANDARD, RANKING_ZONE);
         LocalDate date = LocalDate.of(2026, 4, 12);
         LocalDate otherDate = date.minusDays(1);
 
@@ -145,8 +147,8 @@ class DailyRankingTest {
     public void shouldThrowExceptionWhenEntryHasDifferentGameAndDateThanRanking() {
 
         //given
-        Game game = new Game(new GameId(1L), "game1", ScoringSystem.STANDARD);
-        Game otherGame = new Game(new GameId(2L), "game2", ScoringSystem.STANDARD);
+        Game game = new Game(new GameId(1L), "game1", ScoringSystem.STANDARD, RANKING_ZONE);
+        Game otherGame = new Game(new GameId(2L), "game2", ScoringSystem.STANDARD, RANKING_ZONE);
         LocalDate date = LocalDate.of(2026, 4, 12);
         LocalDate otherDate = date.minusDays(1);
 
@@ -164,7 +166,7 @@ class DailyRankingTest {
     public void shouldReturnIsoWeekForDateAtCalendarYearBoundary(LocalDate inputDate, Week expectedWeek) {
 
         //given
-        Game game = new Game(new GameId(1L), "game1", ScoringSystem.STANDARD);
+        Game game = new Game(new GameId(1L), "game1", ScoringSystem.STANDARD, RANKING_ZONE);
 
         var dailyRanking = DailyRanking.of(game, inputDate, List.of(
                 new DailyEntry(new DailyEntryId(1L), game, inputDate,
@@ -181,7 +183,7 @@ class DailyRankingTest {
     public void shouldThrowExceptionWhenNoEntriesAreProvidedForRanking() {
 
         //given
-        Game game = new Game(new GameId(1L), "game1", ScoringSystem.STANDARD);
+        Game game = new Game(new GameId(1L), "game1", ScoringSystem.STANDARD, RANKING_ZONE);
         LocalDate date = LocalDate.of(2026, 4, 12);
 
         //when //then

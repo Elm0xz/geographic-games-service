@@ -29,6 +29,8 @@ import java.time.temporal.IsoFields;
 import java.util.List;
 import java.util.stream.Stream;
 
+import static com.pretz.geographic.TestTime.RANKING_ZONE;
+import static com.pretz.geographic.TestTime.TODAY;
 import static java.time.ZoneOffset.UTC;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -64,8 +66,8 @@ public class WeeklyRankingReportIntegrationTest extends AbstractWebIntegrationTe
     @BeforeEach
     void initEntities() {
         jdbcTemplate.execute("TRUNCATE TABLE weekly_ranking, daily_entry, game, player RESTART IDENTITY CASCADE");
-        var mapster = gameJpaRepository.save(new GameJpaEntity("Mapster", ScoringSystem.STANDARD));
-        var whenTaken = gameJpaRepository.save(new GameJpaEntity("WhenTaken", ScoringSystem.STANDARD));
+        var mapster = gameJpaRepository.save(new GameJpaEntity("Mapster", ScoringSystem.STANDARD, RANKING_ZONE));
+        var whenTaken = gameJpaRepository.save(new GameJpaEntity("WhenTaken", ScoringSystem.STANDARD, RANKING_ZONE));
         var andrzej = playerJpaRepository.save(new PlayerJpaEntity("Andrzej"));
         var ferdynand = playerJpaRepository.save(new PlayerJpaEntity("Ferdynand"));
         persistRanking(mapster, 2024, 52, new PositionSeed(andrzej, 1, 900));
@@ -206,7 +208,7 @@ public class WeeklyRankingReportIntegrationTest extends AbstractWebIntegrationTe
     }
 
     public static Stream<Arguments> invalidIntervals() {
-        LocalDate now = LocalDate.now();
+        LocalDate now = TODAY;
         String currentYear = String.valueOf(now.getYear());
         String currentWeek = String.valueOf(now.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR));
         return Stream.of(

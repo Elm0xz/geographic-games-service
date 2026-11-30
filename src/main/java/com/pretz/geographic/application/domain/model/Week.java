@@ -57,8 +57,8 @@ public final class Week implements Comparable<Week> {
     }
 
     public LocalDate monday() {
-        return LocalDate.now()
-                .with(IsoFields.WEEK_BASED_YEAR, year)
+        //January 4th always belongs to the first ISO week of its year
+        return LocalDate.of(year, 1, 4)
                 .with(IsoFields.WEEK_OF_WEEK_BASED_YEAR, week)
                 .with(ChronoField.DAY_OF_WEEK, 1);
     }

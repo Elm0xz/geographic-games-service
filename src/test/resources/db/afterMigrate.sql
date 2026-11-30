@@ -1,7 +1,7 @@
 TRUNCATE table player, game, daily_entry, weekly_position, weekly_ranking RESTART IDENTITY;
 
-INSERT INTO game (name, scoring_system)
-values ('WhenTaken', 'STANDARD'), ('Mapster', 'STANDARD'), ('Reborder', 'STANDARD');
+INSERT INTO game (name, scoring_system, reset_timezone)
+values ('WhenTaken', 'STANDARD', 'Europe/Warsaw'), ('Mapster', 'STANDARD', 'Europe/Warsaw'), ('Reborder', 'STANDARD', 'Europe/Warsaw');
 
 INSERT INTO player (name)
 values ('Andrzej'), ('Ferdynand');

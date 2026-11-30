@@ -40,6 +40,24 @@ class WeekTest {
         assertThat(firstWeekOf2021.isAfter(firstWeekOf2021)).isFalse();
     }
 
+    @ParameterizedTest
+    @MethodSource("weeksAndMondays")
+    void shouldReturnFirstAndLastDayOfWeek(Week week, LocalDate monday) {
+
+        //when, then
+        assertThat(week.monday()).isEqualTo(monday);
+        assertThat(week.sunday()).isEqualTo(monday.plusDays(6));
+    }
+
+    private static Stream<Arguments> weeksAndMondays() {
+        return Stream.of(
+                Arguments.of(Week.of(2025, 1), LocalDate.of(2024, 12, 30)),
+                Arguments.of(Week.of(2025, 2), LocalDate.of(2025, 1, 6)),
+                Arguments.of(Week.of(2020, 53), LocalDate.of(2020, 12, 28)),
+                Arguments.of(Week.of(2026, 53), LocalDate.of(2026, 12, 28)),
+                Arguments.of(Week.of(2027, 1), LocalDate.of(2027, 1, 4)));
+    }
+
     private static Stream<Arguments> datesAndWeeks() {
         return Stream.of(
                 Arguments.of(LocalDate.of(2025, 1, 6), Week.of(2025, 2)),

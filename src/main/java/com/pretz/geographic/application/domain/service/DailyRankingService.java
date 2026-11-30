@@ -6,7 +6,7 @@ import com.pretz.geographic.application.domain.model.DailyRankingKey;
 import com.pretz.geographic.application.domain.model.Game;
 import com.pretz.geographic.application.domain.model.GameId;
 import com.pretz.geographic.application.domain.validation.GameNotFoundException;
-import com.pretz.geographic.application.domain.validation.RankingDateValidator;
+import com.pretz.geographic.application.domain.validation.DailyRankingDateValidator;
 import com.pretz.geographic.application.port.in.GetDailyRankingUseCase;
 import com.pretz.geographic.application.port.out.LoadDailyEntriesPort;
 import com.pretz.geographic.application.port.out.LoadGamePort;
@@ -26,20 +26,20 @@ public class DailyRankingService implements GetDailyRankingUseCase {
 
     private final LoadGamePort loadGamePort;
     private final LoadDailyEntriesPort loadDailyEntriesPort;
-    private final RankingDateValidator rankingDateValidator;
+    private final DailyRankingDateValidator dailyRankingDateValidator;
 
     public DailyRankingService(LoadGamePort loadGamePort,
                                LoadDailyEntriesPort loadDailyEntriesPort,
-                               RankingDateValidator rankingDateValidator) {
+                               DailyRankingDateValidator dailyRankingDateValidator) {
         this.loadGamePort = loadGamePort;
         this.loadDailyEntriesPort = loadDailyEntriesPort;
-        this.rankingDateValidator = rankingDateValidator;
+        this.dailyRankingDateValidator = dailyRankingDateValidator;
     }
 
     @Override
     public List<DailyRanking> getDailyRankings(LocalDate date) {
 
-        rankingDateValidator.validatePastDate(date);
+        dailyRankingDateValidator.validateRankingDate(date);
 
         //ranking isn't persisted but calculated on demand; active games without results for the day won't be taken into account
         return loadDailyEntriesPort.loadEntries(loadGamePort.loadActiveGames(), date).stream()
@@ -52,7 +52,7 @@ public class DailyRankingService implements GetDailyRankingUseCase {
     @Override
     public List<DailyRanking> getDailyRankings(LocalDate from, LocalDate to) {
 
-        rankingDateValidator.validatePastInterval(from, to);
+        dailyRankingDateValidator.validateRankingInterval(from, to);
 
         return calculateRankings(loadGamePort.loadAllGames(), from, to);
     }
@@ -60,7 +60,7 @@ public class DailyRankingService implements GetDailyRankingUseCase {
     @Override
     public List<DailyRanking> getDailyRankings(LocalDate from, LocalDate to, GameId gameId) {
 
-        rankingDateValidator.validatePastInterval(from, to);
+        dailyRankingDateValidator.validateRankingInterval(from, to);
 
         var game = loadGamePort.loadGames(List.of(gameId.id())).stream()
                 .findFirst()
@@ -71,7 +71,7 @@ public class DailyRankingService implements GetDailyRankingUseCase {
     @Override
     public List<DailyRanking> getDailyRankings(LocalDate from, LocalDate to, List<Game> games) {
 
-        rankingDateValidator.validatePastInterval(from, to);
+        dailyRankingDateValidator.validateRankingInterval(from, to);
 
         return calculateRankings(loadGamePort.loadGames(games.stream().map(it -> it.gameId().id()).toList()), from, to);
     }

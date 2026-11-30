@@ -62,7 +62,8 @@ Content-Type: application/json
 
 {
   "name": "Geogrid",
-  "scoringSystem": "STANDARD"
+  "scoringSystem": "STANDARD",
+  "resetTimezone": "Europe/Warsaw"
 }
 
 ### Send get game by id GET request

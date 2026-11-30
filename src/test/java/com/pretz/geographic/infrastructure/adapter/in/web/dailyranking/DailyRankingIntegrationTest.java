@@ -26,6 +26,8 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Stream;
 
+import static com.pretz.geographic.TestTime.RANKING_ZONE;
+import static com.pretz.geographic.TestTime.TODAY;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @WithMockUser(roles = "USER_READ")
@@ -49,8 +51,8 @@ public class DailyRankingIntegrationTest extends AbstractWebIntegrationTest {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
-    private final Game game1 = new Game(null, "Mapster", ScoringSystem.STANDARD);
-    private final Game game2 = new Game(null, "WhenTaken", ScoringSystem.STANDARD);
+    private final Game game1 = new Game(null, "Mapster", ScoringSystem.STANDARD, RANKING_ZONE);
+    private final Game game2 = new Game(null, "WhenTaken", ScoringSystem.STANDARD, RANKING_ZONE);
     private final Player player1 = new Player(null, "Andrzej");
     private final Player player2 = new Player(null, "Ferdynand");
     private final DailyEntry dailyEntry1 = new DailyEntry(null, game1, LocalDate.of(2026, 4, 4), player1, 836, SUBMITTED_AT);
@@ -62,8 +64,8 @@ public class DailyRankingIntegrationTest extends AbstractWebIntegrationTest {
     void initEntities() {
         jdbcTemplate.execute("TRUNCATE TABLE daily_entry, game, player RESTART IDENTITY CASCADE");
         var savedGames = gameJpaRepository.saveAll(List.of(
-                new GameJpaEntity(game1.name(), game1.scoringSystem()),
-                new GameJpaEntity(game2.name(), game2.scoringSystem())));
+                new GameJpaEntity(game1.name(), game1.scoringSystem(), game1.resetTimezone()),
+                new GameJpaEntity(game2.name(), game2.scoringSystem(), game2.resetTimezone())));
         var savedPlayers = playerJpaRepository.saveAll(List.of(
                 new PlayerJpaEntity(player1.name()),
                 new PlayerJpaEntity(player2.name())));
@@ -136,7 +138,7 @@ public class DailyRankingIntegrationTest extends AbstractWebIntegrationTest {
     }
 
     public static Stream<Arguments> incorrectDates() {
-        return Stream.of(Arguments.of(LocalDate.now().toString()), Arguments.of(LocalDate.now().plusDays(4).toString()));
+        return Stream.of(Arguments.of(TODAY.toString()), Arguments.of(TODAY.plusDays(4).toString()));
     }
 
     public static Stream<Arguments> syntacticallyInvalidRequests() {

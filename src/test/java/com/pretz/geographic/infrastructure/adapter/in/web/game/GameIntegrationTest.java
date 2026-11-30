@@ -16,8 +16,10 @@ import org.springframework.security.test.context.support.WithAnonymousUser;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
+import java.time.ZoneId;
 import java.util.List;
 
+import static com.pretz.geographic.TestTime.RANKING_ZONE;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @WithMockUser(roles = "USER_READ")
@@ -43,9 +45,9 @@ public class GameIntegrationTest extends AbstractWebIntegrationTest {
     void shouldReturnAllGamesSortedByName() {
         //given
         gameJpaRepository.saveAll(List.of(
-                new GameJpaEntity("WhenTaken", ScoringSystem.STANDARD),
-                new GameJpaEntity("Mapster", ScoringSystem.STANDARD),
-                new GameJpaEntity("Geogrid", ScoringSystem.STANDARD)));
+                new GameJpaEntity("WhenTaken", ScoringSystem.STANDARD, RANKING_ZONE),
+                new GameJpaEntity("Mapster", ScoringSystem.STANDARD, RANKING_ZONE),
+                new GameJpaEntity("Geogrid", ScoringSystem.STANDARD, RANKING_ZONE)));
 
         //when, then
         assertThat(mockMvc.get().uri(ENDPOINT))
@@ -53,9 +55,9 @@ public class GameIntegrationTest extends AbstractWebIntegrationTest {
                 .bodyJson()
                 .isStrictlyEqualTo("""
                         [
-                          { "id": 3, "name": "Geogrid" },
-                          { "id": 2, "name": "Mapster" },
-                          { "id": 1, "name": "WhenTaken" }
+                          { "id": 3, "name": "Geogrid", "resetTimezone": "Europe/Warsaw" },
+                          { "id": 2, "name": "Mapster", "resetTimezone": "Europe/Warsaw" },
+                          { "id": 1, "name": "WhenTaken", "resetTimezone": "Europe/Warsaw" }
                         ]
                         """);
     }
@@ -72,14 +74,14 @@ public class GameIntegrationTest extends AbstractWebIntegrationTest {
     @Test
     void shouldReturnGameById() {
         //given
-        gameJpaRepository.save(new GameJpaEntity("Mapster", ScoringSystem.STANDARD));
+        gameJpaRepository.save(new GameJpaEntity("Mapster", ScoringSystem.STANDARD, RANKING_ZONE));
 
         //when, then
         assertThat(mockMvc.get().uri(ENDPOINT + "/1"))
                 .hasStatusOk()
                 .bodyJson()
                 .isStrictlyEqualTo("""
-                        { "id": 1, "name": "Mapster" }
+                        { "id": 1, "name": "Mapster", "resetTimezone": "Europe/Warsaw" }
                         """);
     }
 
@@ -102,7 +104,7 @@ public class GameIntegrationTest extends AbstractWebIntegrationTest {
                 .hasHeader("Location", "http://localhost" + ENDPOINT + "/1")
                 .bodyJson()
                 .isStrictlyEqualTo("""
-                        { "id": 1, "name": "%s" }
+                        { "id": 1, "name": "%s", "resetTimezone": "Europe/Warsaw" }
                         """.formatted(name));
     }
 
@@ -110,7 +112,7 @@ public class GameIntegrationTest extends AbstractWebIntegrationTest {
     @WithMockUser(roles = "ADMIN")
     void shouldReturnConflictWhenGameNameIsTaken() {
         //given
-        gameJpaRepository.save(new GameJpaEntity("Mapster", ScoringSystem.STANDARD));
+        gameJpaRepository.save(new GameJpaEntity("Mapster", ScoringSystem.STANDARD, RANKING_ZONE));
 
         //when, then
         assertThat(create("Mapster"))
@@ -123,7 +125,7 @@ public class GameIntegrationTest extends AbstractWebIntegrationTest {
     @WithMockUser(roles = "ADMIN")
     void shouldCreateGameWhoseNameDiffersOnlyInCase() {
         //given
-        gameJpaRepository.save(new GameJpaEntity("Mapster", ScoringSystem.STANDARD));
+        gameJpaRepository.save(new GameJpaEntity("Mapster", ScoringSystem.STANDARD, RANKING_ZONE));
 
         //when, then
         assertThat(create("mapster"))
@@ -172,6 +174,30 @@ public class GameIntegrationTest extends AbstractWebIntegrationTest {
     }
 
     @Test
+    @WithMockUser(roles = "ADMIN")
+    void shouldCreateGameWithGivenResetTimezone() {
+
+        assertThat(createWithResetTimezone("America/New_York"))
+                .hasStatus(HttpStatus.CREATED)
+                .bodyJson()
+                .extractingPath("$.resetTimezone").isEqualTo("America/New_York");
+        assertThat(gameJpaRepository.findAll())
+                .singleElement()
+                .satisfies(it -> assertThat(it.getResetTimezone()).isEqualTo(ZoneId.of("America/New_York")));
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void shouldRejectGameWithUnknownResetTimezone() {
+
+        assertThat(createWithResetTimezone("Europe/Atlantis"))
+                .hasStatus(HttpStatus.BAD_REQUEST)
+                .bodyJson()
+                .extractingPath("$.code").isEqualTo("MALFORMED_REQUEST");
+        assertThat(gameJpaRepository.findAll()).isEmpty();
+    }
+
+    @Test
     @WithMockUser(roles = "USER_WRITE")
     void shouldForbidCreatingGameForNonAdmin() {
 
@@ -193,5 +219,13 @@ public class GameIntegrationTest extends AbstractWebIntegrationTest {
                 .content("""
                         { "name": "%s", "scoringSystem": "STANDARD" }
                         """.formatted(name));
+    }
+
+    private MockMvcTester.MockMvcRequestBuilder createWithResetTimezone(String resetTimezone) {
+        return mockMvc.post().uri(ENDPOINT)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        { "name": "Geogrid", "resetTimezone": "%s" }
+                        """.formatted(resetTimezone));
     }
 }

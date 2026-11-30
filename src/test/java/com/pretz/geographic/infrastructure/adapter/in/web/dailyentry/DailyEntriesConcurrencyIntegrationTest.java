@@ -32,6 +32,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
+import static com.pretz.geographic.TestTime.RANKING_ZONE;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -75,7 +76,7 @@ class DailyEntriesConcurrencyIntegrationTest extends AbstractWebIntegrationTest 
     @BeforeEach
     void setUp() {
         jdbcTemplate.execute("TRUNCATE TABLE daily_entry, game, player RESTART IDENTITY CASCADE");
-        savedGame = gameJpaRepository.save(new GameJpaEntity("Mapster", ScoringSystem.STANDARD));
+        savedGame = gameJpaRepository.save(new GameJpaEntity("Mapster", ScoringSystem.STANDARD, RANKING_ZONE));
         savedPlayer1 = playerJpaRepository.save(new PlayerJpaEntity("Player1"));
         playerJpaRepository.save(new PlayerJpaEntity("Player2"));
         executor = Executors.newFixedThreadPool(2);

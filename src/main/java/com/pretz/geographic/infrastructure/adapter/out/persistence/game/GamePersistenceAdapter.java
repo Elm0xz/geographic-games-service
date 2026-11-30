@@ -58,7 +58,8 @@ public class GamePersistenceAdapter implements LoadGamePort, SaveGamePort {
     @Transactional
     public Game save(Game game) {
         try {
-            return gamePersistenceMapper.toDomain(gameJpaRepository.saveAndFlush(new GameJpaEntity(game.name(), game.scoringSystem())));
+            return gamePersistenceMapper.toDomain(gameJpaRepository.saveAndFlush(
+                    new GameJpaEntity(game.name(), game.scoringSystem(), game.resetTimezone())));
         } catch (DataIntegrityViolationException exception) {
             if (isUniqueViolationOf(exception, UNIQUE_NAME_CONSTRAINT)) {
                 throw new GameAlreadyExistsException(game.name(), exception);

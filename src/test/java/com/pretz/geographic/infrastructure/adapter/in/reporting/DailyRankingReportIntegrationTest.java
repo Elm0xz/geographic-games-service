@@ -23,6 +23,8 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Stream;
 
+import static com.pretz.geographic.TestTime.RANKING_ZONE;
+import static com.pretz.geographic.TestTime.TODAY;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @WithMockUser(roles = "USER_READ")
@@ -52,8 +54,8 @@ public class DailyRankingReportIntegrationTest extends AbstractWebIntegrationTes
     @BeforeEach
     void initEntities() {
         jdbcTemplate.execute("TRUNCATE TABLE weekly_ranking, daily_entry, game, player RESTART IDENTITY CASCADE");
-        var mapster = gameJpaRepository.save(new GameJpaEntity("Mapster", ScoringSystem.STANDARD));
-        var whenTaken = gameJpaRepository.save(new GameJpaEntity("WhenTaken", ScoringSystem.STANDARD));
+        var mapster = gameJpaRepository.save(new GameJpaEntity("Mapster", ScoringSystem.STANDARD, RANKING_ZONE));
+        var whenTaken = gameJpaRepository.save(new GameJpaEntity("WhenTaken", ScoringSystem.STANDARD, RANKING_ZONE));
         var andrzej = playerJpaRepository.save(new PlayerJpaEntity("Andrzej"));
         var ferdynand = playerJpaRepository.save(new PlayerJpaEntity("Ferdynand"));
         dailyEntryJpaRepository.saveAll(List.of(
@@ -181,7 +183,7 @@ public class DailyRankingReportIntegrationTest extends AbstractWebIntegrationTes
     }
 
     public static Stream<Arguments> invalidIntervals() {
-        LocalDate today = LocalDate.now();
+        LocalDate today = TODAY;
         return Stream.of(
                 Arguments.of(TO, FROM),
                 Arguments.of(FROM, today.toString()),
