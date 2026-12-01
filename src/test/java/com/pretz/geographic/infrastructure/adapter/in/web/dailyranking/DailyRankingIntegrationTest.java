@@ -105,15 +105,27 @@ public class DailyRankingIntegrationTest extends AbstractWebIntegrationTest {
                         """);
     }
 
-    @ParameterizedTest
-    @MethodSource("incorrectDates")
-    void shouldReturnBadRequestOnDateNotInPast(String incorrectDate) {
+    @Test
+    void shouldReturnBadRequestWithRetryTimeOnCurrentDate() {
 
-        assertThat(mockMvc.get().uri(ENDPOINT).param("date", incorrectDate))
+        assertThat(mockMvc.get().uri(ENDPOINT).param("date", TODAY.toString()))
                 .hasFailed()
                 .hasStatus(400)
                 .bodyJson()
-                .hasPathSatisfying("$.code", code -> assertThat(code).isEqualTo("INVALID_DATE"));
+                .hasPathSatisfying("$.code", code -> assertThat(code).isEqualTo("INVALID_DATE"))
+                .hasPathSatisfying("$.message", message -> assertThat(message).isEqualTo(
+                        "Results of 2026-08-12 are not ready yet, please try again from 2026-08-13T08:00+02:00"));
+    }
+
+    @Test
+    void shouldReturnBadRequestOnFutureDate() {
+
+        assertThat(mockMvc.get().uri(ENDPOINT).param("date", TODAY.plusDays(4).toString()))
+                .hasFailed()
+                .hasStatus(400)
+                .bodyJson()
+                .hasPathSatisfying("$.code", code -> assertThat(code).isEqualTo("INVALID_DATE"))
+                .hasPathSatisfying("$.message", message -> assertThat(message).isEqualTo("Results of 2026-08-16 are not ready yet"));
     }
 
     @ParameterizedTest
@@ -135,10 +147,6 @@ public class DailyRankingIntegrationTest extends AbstractWebIntegrationTest {
                 .hasStatus(400)
                 .bodyJson()
                 .hasPathSatisfying("$.code", code -> assertThat(code).isEqualTo("MALFORMED_REQUEST"));
-    }
-
-    public static Stream<Arguments> incorrectDates() {
-        return Stream.of(Arguments.of(TODAY.toString()), Arguments.of(TODAY.plusDays(4).toString()));
     }
 
     public static Stream<Arguments> syntacticallyInvalidRequests() {

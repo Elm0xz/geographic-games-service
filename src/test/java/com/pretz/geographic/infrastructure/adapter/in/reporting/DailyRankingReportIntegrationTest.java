@@ -153,18 +153,20 @@ public class DailyRankingReportIntegrationTest extends AbstractWebIntegrationTes
 
     @ParameterizedTest
     @MethodSource("invalidIntervals")
-    void shouldReturnBadRequestOnInvalidInterval(String from, String to) {
+    void shouldReturnBadRequestOnInvalidInterval(String from, String to, String expectedMessage) {
 
         assertThat(mockMvc.get().uri(ENDPOINT).param("from", from).param("to", to))
                 .hasFailed()
                 .hasStatus(400)
                 .bodyJson()
-                .hasPathSatisfying("$.code", code -> assertThat(code).isEqualTo("INVALID_DATE"));
+                .hasPathSatisfying("$.code", code -> assertThat(code).isEqualTo("INVALID_DATE"))
+                .hasPathSatisfying("$.message", message -> assertThat(message).isEqualTo(expectedMessage));
         assertThat(mockMvc.get().uri(GAME_ENDPOINT, 1).param("from", from).param("to", to))
                 .hasFailed()
                 .hasStatus(400)
                 .bodyJson()
-                .hasPathSatisfying("$.code", code -> assertThat(code).isEqualTo("INVALID_DATE"));
+                .hasPathSatisfying("$.code", code -> assertThat(code).isEqualTo("INVALID_DATE"))
+                .hasPathSatisfying("$.message", message -> assertThat(message).isEqualTo(expectedMessage));
     }
 
     @ParameterizedTest
@@ -185,9 +187,12 @@ public class DailyRankingReportIntegrationTest extends AbstractWebIntegrationTes
     public static Stream<Arguments> invalidIntervals() {
         LocalDate today = TODAY;
         return Stream.of(
-                Arguments.of(TO, FROM),
-                Arguments.of(FROM, today.toString()),
-                Arguments.of(today.toString(), today.plusDays(3).toString()));
+                Arguments.of(TO, FROM,
+                        "Start date 2026-04-06 of the interval must not be after its end date 2026-04-04"),
+                Arguments.of(FROM, today.toString(),
+                        "Results of 2026-08-12 are not ready yet, please try again from 2026-08-13T08:00+02:00"),
+                Arguments.of(today.toString(), today.plusDays(3).toString(),
+                        "Results of 2026-08-15 are not ready yet"));
     }
 
     public static Stream<Arguments> malformedRequests() {

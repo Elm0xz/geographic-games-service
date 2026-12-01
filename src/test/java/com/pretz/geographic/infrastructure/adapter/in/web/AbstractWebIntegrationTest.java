@@ -16,7 +16,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.time.Clock;
 
-@SpringBootTest
+@SpringBootTest(properties = {"geographic.ranking.timezone=Europe/Warsaw", "geographic.ranking.offset=8h"})
 @AutoConfigureMockMvc
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Import(AbstractWebIntegrationTest.FixedClockConfig.class)

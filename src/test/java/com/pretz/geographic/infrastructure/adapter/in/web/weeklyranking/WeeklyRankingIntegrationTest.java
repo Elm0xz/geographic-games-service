@@ -14,6 +14,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -22,12 +23,10 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.temporal.IsoFields;
 import java.util.List;
 import java.util.stream.Stream;
 
 import static com.pretz.geographic.TestTime.RANKING_ZONE;
-import static com.pretz.geographic.TestTime.TODAY;
 import static java.time.ZoneOffset.UTC;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -101,9 +100,26 @@ public class WeeklyRankingIntegrationTest extends AbstractWebIntegrationTest {
                         """);
     }
 
+    @Test
+    void shouldReturnBadRequestWithRetryTimeOnCurrentWeek() {
+
+        assertThat(mockMvc.get().uri(ENDPOINT)
+                .param("year", "2026")
+                .param("week", "33"))
+                .hasFailed()
+                .hasStatus(400)
+                .bodyJson()
+                .hasPathSatisfying("$.code", code -> assertThat(code).isEqualTo("INVALID_DATE"))
+                .hasPathSatisfying("$.message", message -> assertThat(message).isEqualTo(
+                        "Week 2026-W33 is not yet allowed to be closed, please try again from 2026-08-17T08:00+02:00"));
+    }
+
     @ParameterizedTest
-    @MethodSource("invalidWeeks")
-    void shouldReturnBadRequestOnWeekNotInPast(String year, String week) {
+    @CsvSource({
+            "2026, 34, 2026-W34",
+            "2027, 1, 2027-W01"
+    })
+    void shouldReturnBadRequestOnFutureWeek(String year, String week, String expectedWeek) {
 
         assertThat(mockMvc.get().uri(ENDPOINT)
                 .param("year", year)
@@ -111,7 +127,26 @@ public class WeeklyRankingIntegrationTest extends AbstractWebIntegrationTest {
                 .hasFailed()
                 .hasStatus(400)
                 .bodyJson()
-                .hasPathSatisfying("$.code", code -> assertThat(code).isEqualTo("INVALID_DATE"));
+                .hasPathSatisfying("$.code", code -> assertThat(code).isEqualTo("INVALID_DATE"))
+                .hasPathSatisfying("$.message", message -> assertThat(message).isEqualTo(
+                        "Week " + expectedWeek + " is not yet allowed to be closed"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "2025, 54",
+            "2025, -1"
+    })
+    void shouldReturnBadRequestOnNonExistentWeek(String year, String week) {
+
+        assertThat(mockMvc.get().uri(ENDPOINT)
+                .param("year", year)
+                .param("week", week))
+                .hasFailed()
+                .hasStatus(400)
+                .bodyJson()
+                .hasPathSatisfying("$.code", code -> assertThat(code).isEqualTo("INVALID_DATE"))
+                .hasPathSatisfying("$.message", message -> assertThat(message).isEqualTo("Invalid week number: " + week));
     }
 
     @ParameterizedTest
@@ -147,19 +182,6 @@ public class WeeklyRankingIntegrationTest extends AbstractWebIntegrationTest {
                 .hasStatus(400)
                 .bodyJson()
                 .hasPathSatisfying("$.code", code -> assertThat(code).isEqualTo("MALFORMED_REQUEST"));
-    }
-
-    public static Stream<Arguments> invalidWeeks() {
-        LocalDate now = TODAY;
-        int currentYear = now.getYear();
-        int currentWeek = now.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR);
-        return Stream.of(
-                Arguments.of(String.valueOf(currentYear + 1), "1"),
-                Arguments.of(String.valueOf(currentYear), String.valueOf(currentWeek)),
-                Arguments.of(String.valueOf(currentYear), String.valueOf(currentWeek + 1)),
-                Arguments.of(String.valueOf(currentYear - 1), "54"),
-                Arguments.of(String.valueOf(currentYear - 1), "-1")
-        );
     }
 
     public static Stream<Arguments> malformedRequests() {

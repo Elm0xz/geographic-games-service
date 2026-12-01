@@ -176,7 +176,8 @@ public class WeeklyRankingReportIntegrationTest extends AbstractWebIntegrationTe
 
     @ParameterizedTest
     @MethodSource("invalidIntervals")
-    void shouldReturnBadRequestOnInvalidInterval(String fromYear, String fromWeek, String toYear, String toWeek) {
+    void shouldReturnBadRequestOnInvalidInterval(String fromYear, String fromWeek, String toYear, String toWeek,
+                                                 String expectedMessage) {
 
         for (var request : List.of(mockMvc.get().uri(ENDPOINT), mockMvc.get().uri(GAME_ENDPOINT, 1))) {
             assertThat(request
@@ -185,7 +186,8 @@ public class WeeklyRankingReportIntegrationTest extends AbstractWebIntegrationTe
                     .hasFailed()
                     .hasStatus(400)
                     .bodyJson()
-                    .hasPathSatisfying("$.code", code -> assertThat(code).isEqualTo("INVALID_DATE"));
+                    .hasPathSatisfying("$.code", code -> assertThat(code).isEqualTo("INVALID_DATE"))
+                    .hasPathSatisfying("$.message", message -> assertThat(message).isEqualTo(expectedMessage));
         }
         assertThat(persistedRankingsCount()).isEqualTo(SEEDED_RANKINGS);
     }
@@ -212,12 +214,16 @@ public class WeeklyRankingReportIntegrationTest extends AbstractWebIntegrationTe
         String currentYear = String.valueOf(now.getYear());
         String currentWeek = String.valueOf(now.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR));
         return Stream.of(
-                Arguments.of(YEAR, TO_WEEK, YEAR, FROM_WEEK),
-                Arguments.of("2026", "1", YEAR, TO_WEEK),
-                Arguments.of(YEAR, FROM_WEEK, currentYear, currentWeek),
-                Arguments.of(YEAR, FROM_WEEK, String.valueOf(now.getYear() + 1), "1"),
-                Arguments.of(YEAR, "54", YEAR, TO_WEEK),
-                Arguments.of(YEAR, FROM_WEEK, YEAR, "0"));
+                Arguments.of(YEAR, TO_WEEK, YEAR, FROM_WEEK,
+                        "Start week 2025-W03 of the interval must not be after its end week 2025-W01"),
+                Arguments.of("2026", "1", YEAR, TO_WEEK,
+                        "Start week 2026-W01 of the interval must not be after its end week 2025-W03"),
+                Arguments.of(YEAR, FROM_WEEK, currentYear, currentWeek,
+                        "Week 2026-W33 is not yet allowed to be closed, please try again from 2026-08-17T08:00+02:00"),
+                Arguments.of(YEAR, FROM_WEEK, String.valueOf(now.getYear() + 1), "1",
+                        "Week 2027-W01 is not yet allowed to be closed"),
+                Arguments.of(YEAR, "54", YEAR, TO_WEEK, "Invalid week number: 54"),
+                Arguments.of(YEAR, FROM_WEEK, YEAR, "0", "Invalid week number: 0"));
     }
 
     public static Stream<Arguments> malformedRequests() {

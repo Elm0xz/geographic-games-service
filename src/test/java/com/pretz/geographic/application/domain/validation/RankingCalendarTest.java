@@ -44,6 +44,24 @@ class RankingCalendarTest {
         assertThat(currentDate).isEqualTo(expectedDate);
     }
 
+    @ParameterizedTest
+    @CsvSource({
+            "2026-08-11, 2026-08-12T08:00+02:00",
+            "2026-12-31, 2027-01-01T08:00+01:00",
+            //change to summer time
+            "2026-03-28, 2026-03-29T08:00+02:00",
+            //change to winter time
+            "2026-10-24, 2026-10-25T08:00+01:00"
+    })
+    void shouldReturnTimeWhenResultsOfDateAreReady(LocalDate date, String expectedReadyAt) {
+
+        //when
+        var readyAt = rankingCalendarAt("2026-08-12T10:00:00Z").resultsReadyAt(date);
+
+        //then
+        assertThat(readyAt).hasToString(expectedReadyAt);
+    }
+
     @Test
     void shouldRejectNegativeOffset() {
 
