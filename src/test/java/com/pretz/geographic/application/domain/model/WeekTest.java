@@ -38,6 +38,9 @@ class WeekTest {
         assertThat(firstWeekOf2021.isAfter(lastWeekOf2020)).isTrue();
         assertThat(lastWeekOf2020.isAfter(firstWeekOf2021)).isFalse();
         assertThat(firstWeekOf2021.isAfter(firstWeekOf2021)).isFalse();
+        assertThat(lastWeekOf2020.isBefore(firstWeekOf2021)).isTrue();
+        assertThat(firstWeekOf2021.isBefore(lastWeekOf2020)).isFalse();
+        assertThat(firstWeekOf2021.isBefore(firstWeekOf2021)).isFalse();
     }
 
     @ParameterizedTest

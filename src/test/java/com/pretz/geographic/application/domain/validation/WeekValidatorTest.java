@@ -19,22 +19,42 @@ class WeekValidatorTest {
 
     @ParameterizedTest
     @CsvSource({
-            "2026-08-10T05:59:59Z, 2026, 32",
-            "2026-08-12T10:00:00Z, 2026, 33",
-            "2026-08-12T10:00:00Z, 2027, 1",
+            "2026-08-10T05:59:59Z, 2026, 32, 2026-08-10T08:00+02:00",
+            "2026-08-12T10:00:00Z, 2026, 33, 2026-08-17T08:00+02:00",
             //last ISO week of the year lasts until January 3rd
-            "2027-01-01T12:00:00Z, 2026, 53",
-            "2027-01-04T06:59:59Z, 2026, 53",
+            "2027-01-01T12:00:00Z, 2026, 53, 2027-01-04T08:00+01:00",
+            "2027-01-04T06:59:59Z, 2026, 53, 2027-01-04T08:00+01:00",
             //first ISO week of the year starts on December 30th
-            "2024-12-30T12:00:00Z, 2025, 1"
+            "2024-12-30T12:00:00Z, 2025, 1, 2025-01-06T08:00+01:00"
     })
-    void shouldRejectWeekWithoutResultsReady(String now, int year, int week) {
+    void shouldRejectCurrentWeekUntilOffsetElapsed(String now, int year, int week, String expectedReadyAt) {
 
         //given
         var validator = new WeekValidator(rankingCalendarAt(now));
 
         //when, then
-        assertThatThrownBy(() -> validator.validate(Week.of(year, week))).isInstanceOf(InvalidDateException.class);
+        assertThatThrownBy(() -> validator.validate(Week.of(year, week)))
+                .isInstanceOf(InvalidDateException.class)
+                .hasMessage("Week %d-W%02d is not yet allowed to be closed, please try again from %s", year, week, expectedReadyAt);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            //previous week is still the current one
+            "2026-08-10T05:59:59Z, 2026, 33",
+            "2026-08-12T10:00:00Z, 2026, 34",
+            "2026-08-12T10:00:00Z, 2027, 1",
+            "2027-01-01T12:00:00Z, 2027, 1"
+    })
+    void shouldRejectFutureWeek(String now, int year, int week) {
+
+        //given
+        var validator = new WeekValidator(rankingCalendarAt(now));
+
+        //when, then
+        assertThatThrownBy(() -> validator.validate(Week.of(year, week)))
+                .isInstanceOf(InvalidDateException.class)
+                .hasMessage("Week %d-W%02d is not yet allowed to be closed", year, week);
     }
 
     @ParameterizedTest
