@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.Objects;
 
 /**
@@ -29,5 +30,12 @@ public class RankingCalendar {
     public LocalDate currentDate() {
         //offset is subtracted from local time, so that the cutoff hour stays the same on days of DST change
         return LocalDateTime.now(clock).minus(offset).toLocalDate();
+    }
+
+    /**
+     * Returns the earliest time results of a day/week (for Sunday as input) will be ready.
+     */
+    public OffsetDateTime resultsReadyAt(LocalDate date) {
+        return date.plusDays(1).atStartOfDay().plus(offset).atZone(clock.getZone()).toOffsetDateTime();
     }
 }

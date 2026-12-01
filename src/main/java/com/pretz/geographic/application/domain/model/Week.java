@@ -51,6 +51,10 @@ public final class Week implements Comparable<Week> {
         return compareTo(other) > 0;
     }
 
+    public boolean isBefore(Week other) {
+        return compareTo(other) < 0;
+    }
+
     @Override
     public int compareTo(Week other) {
         return CHRONOLOGICAL.compare(this, other);

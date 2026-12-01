@@ -16,19 +16,19 @@ Content-Type: application/json
         "id" : 1,
         "name": "Andrzej"
       },
-      "date": "2026-09-04",
+      "date": "2026-12-01",
       "points" : 568,
-      "submittedAt": "2026-09-04T07:00:00Z"
+      "submittedAt": "2026-12-01T07:00:00Z"
     }
   ]
 }
 
 ### Send get daily ranking GET request
-GET http://localhost:8080/api/daily-ranking?date=2026-08-17
+GET http://localhost:8080/api/daily-ranking?date=2026-11-30
 Authorization: Basic reader reader
 
 ### Send get weekly ranking GET request
-GET http://localhost:8080/api/weekly-ranking?year=2026&week=37
+GET http://localhost:8080/api/weekly-ranking?year=2026&week=49
 Authorization: Basic writer writer
 
 ### Send get all games GET request
