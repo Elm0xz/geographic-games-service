@@ -20,7 +20,7 @@ Dependencies point inward: `infrastructure` depends on `application`, never the 
 - **Hexagonal boundaries**: the whole `application` package (domain and ports) must not import Spring, Jakarta, or persistence-specific types. Wiring happens exclusively through `@Bean` factory methods in `infrastructure/configuration`, not via stereotype annotations (`@Service`, `@Component`) on domain classes.
 - **Naming conventions**:
     - Inbound ports: `XxxUseCase` interfaces, implemented by `XxxService` classes in `application.domain.service`
-    - Outbound ports: `LoadXxxPort` / `SaveXxxPort` interfaces, implemented by `XxxPersistenceAdapter` classes
+    - Outbound ports: `LoadXxxPort` / `SaveXxxPort` / `UpdateXxxPort` interfaces, implemented by `XxxPersistenceAdapter` classes
     - Persistence trio per aggregate: `XxxJpaEntity`, `XxxJpaRepository` (Spring Data), `XxxPersistenceAdapter`, `XxxPersistenceMapper` (domain <-> entity mapping)
     - Web layer: `XxxApi` interface (holds `@RequestMapping`/Javadoc contract) + `XxxController` implementation; request/response DTOs live in a nested `dto` package
     - Git branches: `GEOG_XX_YY` (Where `XX` is task number and `YY` short name)
