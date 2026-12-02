@@ -4,6 +4,7 @@ import com.pretz.geographic.application.domain.model.DailyEntry;
 import com.pretz.geographic.application.domain.model.DailyEntryId;
 import com.pretz.geographic.application.domain.model.DailyRankingKey;
 import com.pretz.geographic.application.domain.model.Game;
+import com.pretz.geographic.application.domain.model.GameId;
 import com.pretz.geographic.application.port.out.LoadDailyEntriesPort;
 import com.pretz.geographic.application.port.out.SaveDailyEntryPort;
 import com.pretz.geographic.application.port.out.exception.ConcurrentModificationConflictException;
@@ -18,6 +19,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.IntStream;
 
 import static com.pretz.geographic.infrastructure.adapter.out.persistence.UniqueViolations.isUniqueViolation;
@@ -68,6 +70,12 @@ public class DailyEntryPersistenceAdapter implements LoadDailyEntriesPort, SaveD
                         .map(it -> it.date()).toList()).stream()
                 .map(mapper::toDomain)
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Set<LocalDate> loadEntryDates(GameId gameId) {
+        return Set.copyOf(dailyEntryRepository.findDistinctEntryDatesByGameId(gameId.id()));
     }
 
     /**

@@ -30,7 +30,8 @@ public class GameJpaEntity {
     @Column(name = "reset_timezone", nullable = false)
     private ZoneId resetTimezone;
 
-    //TODO [GEOG-18] add active boolean column to differentiate games that are no longer played (no need to calculate results for them)
+    @Column(nullable = false)
+    private boolean active;
 
     protected GameJpaEntity() {
     }
@@ -39,6 +40,7 @@ public class GameJpaEntity {
         this.name = name;
         this.scoringSystem = scoringSystem;
         this.resetTimezone = resetTimezone;
+        this.active = true;
     }
 
     public Long getId() {
@@ -55,5 +57,13 @@ public class GameJpaEntity {
 
     public ZoneId getResetTimezone() {
         return resetTimezone;
+    }
+
+    public boolean isActive() {
+        return active;
+    }
+
+    public void deactivate() {
+        this.active = false;
     }
 }

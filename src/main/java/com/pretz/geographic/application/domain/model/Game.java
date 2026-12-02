@@ -7,8 +7,10 @@ import java.util.Objects;
 
 /**
  * @param resetTimezone zone in which the game publishes a new puzzle at midnight
+ * @param active         whether the game is still played; inactive games accept no new entries and aren't ranked
  */
-public record Game(GameId gameId, String name, ScoringSystem scoringSystem, ZoneId resetTimezone) implements Comparable<Game> {
+public record Game(GameId gameId, String name, ScoringSystem scoringSystem, ZoneId resetTimezone, boolean active)
+        implements Comparable<Game> {
 
     public Game {
         Objects.requireNonNull(name, "Game name must not be null");

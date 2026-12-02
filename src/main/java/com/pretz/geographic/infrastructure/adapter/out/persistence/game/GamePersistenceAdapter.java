@@ -1,8 +1,11 @@
 package com.pretz.geographic.infrastructure.adapter.out.persistence.game;
 
 import com.pretz.geographic.application.domain.model.Game;
+import com.pretz.geographic.application.domain.model.GameId;
+import com.pretz.geographic.application.domain.validation.GameNotFoundException;
 import com.pretz.geographic.application.port.out.LoadGamePort;
 import com.pretz.geographic.application.port.out.SaveGamePort;
+import com.pretz.geographic.application.port.out.UpdateGameStatePort;
 import com.pretz.geographic.application.port.out.exception.GameAlreadyExistsException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
@@ -13,7 +16,7 @@ import java.util.List;
 import static com.pretz.geographic.infrastructure.adapter.out.persistence.UniqueViolations.isUniqueViolationOf;
 
 @Component
-public class GamePersistenceAdapter implements LoadGamePort, SaveGamePort {
+public class GamePersistenceAdapter implements LoadGamePort, SaveGamePort, UpdateGameStatePort {
 
     private static final String UNIQUE_NAME_CONSTRAINT = "uq_game_name";
 
@@ -35,11 +38,10 @@ public class GamePersistenceAdapter implements LoadGamePort, SaveGamePort {
                 .toList();
     }
 
-    //for now, we assume all games are active; soon we will add a boolean activity status field in schema
     @Override
     @Transactional(readOnly = true)
     public List<Game> loadActiveGames() {
-        return gameJpaRepository.findAll()
+        return gameJpaRepository.findByActiveTrue()
                 .stream()
                 .map(gamePersistenceMapper::toDomain)
                 .toList();
@@ -66,5 +68,14 @@ public class GamePersistenceAdapter implements LoadGamePort, SaveGamePort {
             }
             throw exception;
         }
+    }
+
+    @Override
+    @Transactional
+    public Game deactivate(GameId gameId) {
+        var entity = gameJpaRepository.findById(gameId.id())
+                .orElseThrow(() -> new GameNotFoundException(gameId));
+        entity.deactivate();
+        return gamePersistenceMapper.toDomain(entity);
     }
 }

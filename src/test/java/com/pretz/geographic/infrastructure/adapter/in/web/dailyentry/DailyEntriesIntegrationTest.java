@@ -61,7 +61,7 @@ class DailyEntriesIntegrationTest extends AbstractWebIntegrationTest {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
-    private final Game game = new Game(null, "Mapster", ScoringSystem.STANDARD, RANKING_ZONE);
+    private final Game game = new Game(null, "Mapster", ScoringSystem.STANDARD, RANKING_ZONE, true);
     private final Player player = new Player(null, "Player1");
     private final Player player2 = new Player(null, "Player2");
 
@@ -115,6 +115,25 @@ class DailyEntriesIntegrationTest extends AbstractWebIntegrationTest {
                 .andExpect(jsonPath("$.successes", hasSize(0)))
                 .andExpect(jsonPath("$.failures", hasSize(1)))
                 .andExpect(jsonPath("$.failures[0].failureCodes", contains(failureCode)));
+
+        assertThat(dailyEntryJpaRepository.findAll()).isEmpty();
+    }
+
+    @Test
+    void shouldReturnInactiveGameFailureForEntryOfInactiveGame() throws Exception {
+        //given
+        savedGame.deactivate();
+        gameJpaRepository.save(savedGame);
+
+        //when, then
+        mockMvc.perform(post(ENDPOINT)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(batchJson(
+                                entryJson(1, "Mapster", 1, "Player1", "2026-07-29", 990, "2026-07-29T10:00:00Z"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.successes", hasSize(0)))
+                .andExpect(jsonPath("$.failures", hasSize(1)))
+                .andExpect(jsonPath("$.failures[0].failureCodes", contains("INACTIVE_GAME")));
 
         assertThat(dailyEntryJpaRepository.findAll()).isEmpty();
     }

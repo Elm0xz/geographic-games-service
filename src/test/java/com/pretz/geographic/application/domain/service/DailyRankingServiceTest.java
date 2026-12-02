@@ -57,8 +57,8 @@ class DailyRankingServiceTest {
 
         //given
         LocalDate pastDate = TODAY.minusDays(1);
-        Game game1 = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD, RANKING_ZONE);
-        Game game2 = new Game(new GameId(2L), "WhenTaken", ScoringSystem.STANDARD, RANKING_ZONE);
+        Game game1 = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD, RANKING_ZONE, true);
+        Game game2 = new Game(new GameId(2L), "WhenTaken", ScoringSystem.STANDARD, RANKING_ZONE, true);
 
         Player player1 = new Player(new PlayerId(1L), "Player1");
         Player player2 = new Player(new PlayerId(2L), "Player2");
@@ -83,8 +83,8 @@ class DailyRankingServiceTest {
     void shouldReturnDailyRankingsForListOfGamesAndDateInterval() {
 
         //given
-        Game game1 = new Game(new GameId(1L), "WhenTaken", ScoringSystem.STANDARD, RANKING_ZONE);
-        Game game2 = new Game(new GameId(2L), "GeoSplit", ScoringSystem.STANDARD, RANKING_ZONE);
+        Game game1 = new Game(new GameId(1L), "WhenTaken", ScoringSystem.STANDARD, RANKING_ZONE, true);
+        Game game2 = new Game(new GameId(2L), "GeoSplit", ScoringSystem.STANDARD, RANKING_ZONE, true);
 
         List<Game> inputGames = List.of(game1, game2);
 
@@ -175,8 +175,8 @@ class DailyRankingServiceTest {
         //given
         LocalDate from = to.minusDays(7);
 
-        Game game1 = new Game(new GameId(1L), "WhenTaken", ScoringSystem.STANDARD, RANKING_ZONE);
-        Game game2 = new Game(new GameId(2L), "GeoSplit", ScoringSystem.STANDARD, RANKING_ZONE);
+        Game game1 = new Game(new GameId(1L), "WhenTaken", ScoringSystem.STANDARD, RANKING_ZONE, true);
+        Game game2 = new Game(new GameId(2L), "GeoSplit", ScoringSystem.STANDARD, RANKING_ZONE, true);
 
         List<Game> inputGames = List.of(game1, game2);
 
@@ -192,8 +192,8 @@ class DailyRankingServiceTest {
         //given
         LocalDate from = TODAY.minusDays(5);
         LocalDate to = from.plusDays(2);
-        Game game1 = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD, RANKING_ZONE);
-        Game game2 = new Game(new GameId(2L), "WhenTaken", ScoringSystem.STANDARD, RANKING_ZONE);
+        Game game1 = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD, RANKING_ZONE, true);
+        Game game2 = new Game(new GameId(2L), "WhenTaken", ScoringSystem.STANDARD, RANKING_ZONE, true);
         Player player1 = new Player(new PlayerId(1L), "Player1");
         Player player2 = new Player(new PlayerId(2L), "Player2");
         DailyEntry g1FromEntry = new DailyEntry(new DailyEntryId(1L), game1, from, player1, 950, SUBMITTED_AT);
@@ -221,7 +221,7 @@ class DailyRankingServiceTest {
         //given
         LocalDate from = TODAY.minusDays(5);
         LocalDate to = from.plusDays(2);
-        Game game = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD, RANKING_ZONE);
+        Game game = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD, RANKING_ZONE, true);
         Player player = new Player(new PlayerId(1L), "Player1");
         DailyEntry toEntry = new DailyEntry(new DailyEntryId(1L), game, to, player, 950, SUBMITTED_AT);
         DailyEntry fromEntry = new DailyEntry(new DailyEntryId(2L), game, from, player, 850, SUBMITTED_AT);
@@ -244,7 +244,7 @@ class DailyRankingServiceTest {
         //given
         LocalDate from = TODAY.minusDays(5);
         LocalDate to = from.plusDays(2);
-        Game game = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD, RANKING_ZONE);
+        Game game = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD, RANKING_ZONE, true);
 
         when(loadGamePort.loadGames(List.of(1L))).thenReturn(List.of(game));
         when(loadDailyEntriesPort.loadEntries(List.of(game), from, to)).thenReturn(List.of());

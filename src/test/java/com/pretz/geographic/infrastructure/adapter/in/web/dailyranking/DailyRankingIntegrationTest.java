@@ -51,8 +51,8 @@ public class DailyRankingIntegrationTest extends AbstractWebIntegrationTest {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
-    private final Game game1 = new Game(null, "Mapster", ScoringSystem.STANDARD, RANKING_ZONE);
-    private final Game game2 = new Game(null, "WhenTaken", ScoringSystem.STANDARD, RANKING_ZONE);
+    private final Game game1 = new Game(null, "Mapster", ScoringSystem.STANDARD, RANKING_ZONE, true);
+    private final Game game2 = new Game(null, "WhenTaken", ScoringSystem.STANDARD, RANKING_ZONE, true);
     private final Player player1 = new Player(null, "Andrzej");
     private final Player player2 = new Player(null, "Ferdynand");
     private final DailyEntry dailyEntry1 = new DailyEntry(null, game1, LocalDate.of(2026, 4, 4), player1, 836, SUBMITTED_AT);
@@ -103,6 +103,18 @@ public class DailyRankingIntegrationTest extends AbstractWebIntegrationTest {
                           }
                         ]
                         """);
+    }
+
+    @Test
+    void shouldExcludeInactiveGameFromDailyRanking() {
+        //given
+        jdbcTemplate.update("UPDATE game SET active = false WHERE name = ?", game2.name());
+
+        //when, then
+        assertThat(mockMvc.get().uri(ENDPOINT).param("date", "2026-04-04"))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$[*].game.name").asArray().containsExactly("Mapster");
     }
 
     @Test

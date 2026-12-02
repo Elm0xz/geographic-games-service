@@ -54,6 +54,7 @@ class SecurityIntegrationTest extends AbstractWebIntegrationTest {
             new Endpoint(GET, "/api/weekly-ranking?year=2026&week=37", Role.USER_WRITE),
             new Endpoint(POST, "/api/daily-entries", Role.USER_WRITE),
             new Endpoint(POST, "/api/games", Role.ADMIN),
+            new Endpoint(POST, "/api/games/1/deactivation", Role.ADMIN),
             new Endpoint(POST, "/api/players", Role.ADMIN));
 
     static Stream<Arguments> endpointsAndRoles() {

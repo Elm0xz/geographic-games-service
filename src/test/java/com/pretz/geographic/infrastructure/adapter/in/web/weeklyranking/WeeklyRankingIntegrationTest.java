@@ -54,7 +54,7 @@ public class WeeklyRankingIntegrationTest extends AbstractWebIntegrationTest {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
-    private final Game game1 = new Game(null, "Mapster", ScoringSystem.STANDARD, RANKING_ZONE);
+    private final Game game1 = new Game(null, "Mapster", ScoringSystem.STANDARD, RANKING_ZONE, true);
     private final Player player1 = new Player(null, "Andrzej");
     private final Player player2 = new Player(null, "Ferdynand");
 
@@ -98,6 +98,21 @@ public class WeeklyRankingIntegrationTest extends AbstractWebIntegrationTest {
                           ]
                         }
                         """);
+    }
+
+    @Test
+    void shouldNotCalculateRankingOfInactiveGame() {
+        //given
+        jdbcTemplate.update("UPDATE game SET active = false WHERE name = ?", game1.name());
+
+        //when, then
+        assertThat(mockMvc.get().uri(ENDPOINT)
+                .param("year", PAST_YEAR)
+                .param("week", PAST_WEEK))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.weeklyRankings").asArray().isEmpty();
+        assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM weekly_ranking", Integer.class)).isZero();
     }
 
     @Test

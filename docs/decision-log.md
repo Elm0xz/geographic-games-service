@@ -2,6 +2,20 @@
 
 Decisions and assumptions that are not evident from a single place in the code. Newest entries go at the top.
 
+## 3. A game can be deactivated only when all its weeks with entries are ranked (GEOG-18)
+
+**Context:** An inactive game accepts no new entries and is left out of the weekly ranking calculation. A week of an
+inactive game that has entries but no persisted weekly ranking could therefore never be ranked.
+
+**Decision:** Deactivation is refused (409) while the game has daily entries in any week without a persisted weekly
+ranking. Deactivation can't be undone. The check and the update aren't atomic with entry submission: an entry batch
+saved at the same moment as a manual deactivation may pass the inactive check. The risk is accepted because
+deactivation is a rare manual admin action; automated deactivation (GEOG-42) would remove the timing issue.
+
+**Consequences:** Before deactivating a game, the admin has to request the weekly ranking of every week in which the
+game was played, including the current one once it can be closed. Every week of an inactive game with entries thus
+has its ranking, which stays visible in reporting.
+
 ## 2. Weekly ranking request assumes that all entries of the week were sent (GEOG-10)
 
 **Context:** A weekly ranking may be requested only once its week is over and the configured offset has passed since its

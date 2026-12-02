@@ -10,6 +10,6 @@ public class GamePersistenceMapper {
     }
 
     public Game toDomain(GameJpaEntity entity) {
-        return new Game(new GameId(entity.getId()), entity.getName(), entity.getScoringSystem(), entity.getResetTimezone());
+        return new Game(new GameId(entity.getId()), entity.getName(), entity.getScoringSystem(), entity.getResetTimezone(), entity.isActive());
     }
 }

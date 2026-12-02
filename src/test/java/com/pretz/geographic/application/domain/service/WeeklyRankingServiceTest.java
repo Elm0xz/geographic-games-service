@@ -62,8 +62,8 @@ class WeeklyRankingServiceTest {
 
     private WeeklyRankingService weeklyRankingService;
 
-    private static final Game GAME_1 = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD, RANKING_ZONE);
-    private static final Game GAME_2 = new Game(new GameId(2L), "WhenTaken", ScoringSystem.STANDARD, RANKING_ZONE);
+    private static final Game GAME_1 = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD, RANKING_ZONE, true);
+    private static final Game GAME_2 = new Game(new GameId(2L), "WhenTaken", ScoringSystem.STANDARD, RANKING_ZONE, true);
     private static final Player PLAYER_1 = new Player(new PlayerId(1L), "Player1");
     private static final Player PLAYER_2 = new Player(new PlayerId(2L), "Player2");
 

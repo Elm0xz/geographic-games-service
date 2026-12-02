@@ -52,7 +52,6 @@ public class WeeklyRankingService implements GetWeeklyRankingUseCase {
 
         weekValidator.validate(week);
 
-        //TODO [GEOG-18] only active games taken into account; game deactivation process will need intermediate state to be added
         var activeGames = loadGamePort.loadActiveGames();
         var weeklyRankings = loadWeeklyRankingPort.loadWeeklyRankings(activeGames, week);
         var calculatedGames = weeklyRankings.stream().map(WeeklyRanking::game).toList();

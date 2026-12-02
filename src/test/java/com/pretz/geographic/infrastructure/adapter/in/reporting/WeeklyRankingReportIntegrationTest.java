@@ -67,7 +67,10 @@ public class WeeklyRankingReportIntegrationTest extends AbstractWebIntegrationTe
     void initEntities() {
         jdbcTemplate.execute("TRUNCATE TABLE weekly_ranking, daily_entry, game, player RESTART IDENTITY CASCADE");
         var mapster = gameJpaRepository.save(new GameJpaEntity("Mapster", ScoringSystem.STANDARD, RANKING_ZONE));
-        var whenTaken = gameJpaRepository.save(new GameJpaEntity("WhenTaken", ScoringSystem.STANDARD, RANKING_ZONE));
+        // inactive games are still reported
+        var inactiveWhenTaken = new GameJpaEntity("WhenTaken", ScoringSystem.STANDARD, RANKING_ZONE);
+        inactiveWhenTaken.deactivate();
+        var whenTaken = gameJpaRepository.save(inactiveWhenTaken);
         var andrzej = playerJpaRepository.save(new PlayerJpaEntity("Andrzej"));
         var ferdynand = playerJpaRepository.save(new PlayerJpaEntity("Ferdynand"));
         persistRanking(mapster, 2024, 52, new PositionSeed(andrzej, 1, 900));
@@ -95,14 +98,14 @@ public class WeeklyRankingReportIntegrationTest extends AbstractWebIntegrationTe
                           "to": { "year": 2025, "week": 3 },
                           "weeklyRankings": [
                             {
-                              "game": { "id": 1, "name": "Mapster" },
+                              "game": { "id": 1, "name": "Mapster", "active": true },
                               "week": { "year": 2024, "week": 52 },
                               "playerResults": [
                                 { "player": { "id": 1, "name": "Andrzej" }, "wins": 1, "points": 900.0 }
                               ]
                             },
                             {
-                              "game": { "id": 1, "name": "Mapster" },
+                              "game": { "id": 1, "name": "Mapster", "active": true },
                               "week": { "year": 2025, "week": 2 },
                               "playerResults": [
                                 { "player": { "id": 1, "name": "Andrzej" },   "wins": 2, "points": 1820.0 },
@@ -110,7 +113,7 @@ public class WeeklyRankingReportIntegrationTest extends AbstractWebIntegrationTe
                               ]
                             },
                             {
-                              "game": { "id": 2, "name": "WhenTaken" },
+                              "game": { "id": 2, "name": "WhenTaken", "active": false },
                               "week": { "year": 2025, "week": 2 },
                               "playerResults": [
                                 { "player": { "id": 1, "name": "Andrzej" }, "wins": 1, "points": 700.0 }
@@ -136,7 +139,7 @@ public class WeeklyRankingReportIntegrationTest extends AbstractWebIntegrationTe
                           "to": { "year": 2025, "week": 3 },
                           "weeklyRankings": [
                             {
-                              "game": { "id": 2, "name": "WhenTaken" },
+                              "game": { "id": 2, "name": "WhenTaken", "active": false },
                               "week": { "year": 2025, "week": 2 },
                               "playerResults": [
                                 { "player": { "id": 1, "name": "Andrzej" }, "wins": 1, "points": 700.0 }
