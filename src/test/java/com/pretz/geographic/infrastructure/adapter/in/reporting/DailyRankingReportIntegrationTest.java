@@ -55,7 +55,10 @@ public class DailyRankingReportIntegrationTest extends AbstractWebIntegrationTes
     void initEntities() {
         jdbcTemplate.execute("TRUNCATE TABLE weekly_ranking, daily_entry, game, player RESTART IDENTITY CASCADE");
         var mapster = gameJpaRepository.save(new GameJpaEntity("Mapster", ScoringSystem.STANDARD, RANKING_ZONE));
-        var whenTaken = gameJpaRepository.save(new GameJpaEntity("WhenTaken", ScoringSystem.STANDARD, RANKING_ZONE));
+        // inactive games are still reported
+        var inactiveWhenTaken = new GameJpaEntity("WhenTaken", ScoringSystem.STANDARD, RANKING_ZONE);
+        inactiveWhenTaken.deactivate();
+        var whenTaken = gameJpaRepository.save(inactiveWhenTaken);
         var andrzej = playerJpaRepository.save(new PlayerJpaEntity("Andrzej"));
         var ferdynand = playerJpaRepository.save(new PlayerJpaEntity("Ferdynand"));
         dailyEntryJpaRepository.saveAll(List.of(
@@ -81,7 +84,7 @@ public class DailyRankingReportIntegrationTest extends AbstractWebIntegrationTes
                           "to": "2026-04-06",
                           "dailyRankings": [
                             {
-                              "game": { "id": 1, "name": "Mapster" },
+                              "game": { "id": 1, "name": "Mapster", "active": true },
                               "date": "2026-04-04",
                               "entries": [
                                 { "id": 2, "player": { "id": 2, "name": "Ferdynand" }, "points": 911 },
@@ -89,14 +92,14 @@ public class DailyRankingReportIntegrationTest extends AbstractWebIntegrationTes
                               ]
                             },
                             {
-                              "game": { "id": 1, "name": "Mapster" },
+                              "game": { "id": 1, "name": "Mapster", "active": true },
                               "date": "2026-04-05",
                               "entries": [
                                 { "id": 3, "player": { "id": 1, "name": "Andrzej" }, "points": 900 }
                               ]
                             },
                             {
-                              "game": { "id": 2, "name": "WhenTaken" },
+                              "game": { "id": 2, "name": "WhenTaken", "active": false },
                               "date": "2026-04-04",
                               "entries": [
                                 { "id": 4, "player": { "id": 1, "name": "Andrzej" }, "points": 777 }
@@ -119,7 +122,7 @@ public class DailyRankingReportIntegrationTest extends AbstractWebIntegrationTes
                           "to": "2026-04-06",
                           "dailyRankings": [
                             {
-                              "game": { "id": 2, "name": "WhenTaken" },
+                              "game": { "id": 2, "name": "WhenTaken", "active": false },
                               "date": "2026-04-04",
                               "entries": [
                                 { "id": 4, "player": { "id": 1, "name": "Andrzej" }, "points": 777 }

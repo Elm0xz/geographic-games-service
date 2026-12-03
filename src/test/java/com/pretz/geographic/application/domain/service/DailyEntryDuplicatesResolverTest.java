@@ -40,7 +40,7 @@ class DailyEntryDuplicatesResolverTest {
     private static final Instant MIDDLE = DATE.atTime(12, 0).toInstant(UTC);
     private static final Instant LATE = DATE.atTime(18, 0).toInstant(UTC);
 
-    private final Game game = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD, RANKING_ZONE);
+    private final Game game = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD, RANKING_ZONE, true);
     private final Player player1 = new Player(new PlayerId(1L), "Player1");
     private final Player player2 = new Player(new PlayerId(2L), "Player2");
 

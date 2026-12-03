@@ -1,5 +1,6 @@
 package com.pretz.geographic.infrastructure.adapter.in.web;
 
+import com.pretz.geographic.application.domain.validation.GameHasOpenWeeksException;
 import com.pretz.geographic.application.domain.validation.GameNotFoundException;
 import com.pretz.geographic.application.domain.validation.InvalidDateException;
 import com.pretz.geographic.application.domain.validation.PlayerNotFoundException;
@@ -81,6 +82,13 @@ public class ApiExceptionHandler {
                 .body(new ApiErrorResponse(ApiErrorCode.RESOURCE_ALREADY_EXISTS, exception.getMessage()));
     }
 
+    @ExceptionHandler(GameHasOpenWeeksException.class)
+    ResponseEntity<ApiErrorResponse> handleGameHasOpenWeeks(GameHasOpenWeeksException exception) {
+        log.warn(exception.getMessage());
+        return ResponseEntity.status(CONFLICT)
+                .body(new ApiErrorResponse(ApiErrorCode.GAME_HAS_OPEN_WEEKS, exception.getMessage()));
+    }
+
     record ApiErrorResponse(ApiErrorCode code, String message) {
     }
 
@@ -90,6 +98,7 @@ public class ApiExceptionHandler {
         INVALID_DATE,
         NOT_FOUND,
         CONCURRENT_MODIFICATION,
-        RESOURCE_ALREADY_EXISTS
+        RESOURCE_ALREADY_EXISTS,
+        GAME_HAS_OPEN_WEEKS
     }
 }

@@ -57,9 +57,9 @@ class DailyEntryPersistenceAdapterTest extends AbstractPostgresDataJpaTest {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
-    private final Game game1 = new Game(null, "Mapster", ScoringSystem.STANDARD, RANKING_ZONE);
+    private final Game game1 = new Game(null, "Mapster", ScoringSystem.STANDARD, RANKING_ZONE, true);
     private final Player player1 = new Player(null, "Player1");
-    private final Game game2 = new Game(null, "WhenTaken", ScoringSystem.STANDARD, RANKING_ZONE);
+    private final Game game2 = new Game(null, "WhenTaken", ScoringSystem.STANDARD, RANKING_ZONE, true);
     private final Player player2 = new Player(null, "Player2");
     private final LocalDate date = LocalDate.of(2026, 6, 30);
     private final Instant noon = date.atTime(12, 0).toInstant(UTC);
@@ -95,6 +95,23 @@ class DailyEntryPersistenceAdapterTest extends AbstractPostgresDataJpaTest {
         assertIdIsNotNull(saved);
         assertEqualsIgnoringId(saved, entry);
         assertThat(loaded).containsExactly(saved);
+    }
+
+    @Test
+    void shouldLoadDistinctEntryDatesOfGame() {
+
+        //given
+        adapter.saveAll(List.of(
+                entry(getGame1(), date, getPlayer1(), 900),
+                entry(getGame1(), date, getPlayer2(), 800),
+                entry(getGame1(), date.minusDays(7), getPlayer1(), 700),
+                entry(getGame2(), date.plusDays(1), getPlayer1(), 600)));
+
+        //when
+        var loaded = adapter.loadEntryDates(getGame1().gameId());
+
+        //then
+        assertThat(loaded).containsExactlyInAnyOrder(date, date.minusDays(7));
     }
 
     @Test
@@ -230,7 +247,7 @@ class DailyEntryPersistenceAdapterTest extends AbstractPostgresDataJpaTest {
     @Test
     void shouldFailWhenSavingEntryWithUnknownGameId() {
         // given
-        var unknownGame = new Game(new GameId(999L), "Unknown", ScoringSystem.STANDARD, RANKING_ZONE);
+        var unknownGame = new Game(new GameId(999L), "Unknown", ScoringSystem.STANDARD, RANKING_ZONE, true);
         var entry = entry(unknownGame, date, getPlayer1(), 900);
 
         // when / then

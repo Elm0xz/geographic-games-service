@@ -35,7 +35,7 @@ class BaseWeeklyRankingCalculatorTest {
     public void shouldCalculateWeeklyRankingTakingIntoAccountNumberOfWinsAndThenSumOfPointsWithout2WorstDays() {
 
         //given
-        Game game1 = new Game(new GameId(1L), "Game1", ScoringSystem.STANDARD, RANKING_ZONE);
+        Game game1 = new Game(new GameId(1L), "Game1", ScoringSystem.STANDARD, RANKING_ZONE, true);
         Player player1 = new Player(new PlayerId(1L), "Player1");
         Player player2 = new Player(new PlayerId(2L), "Player2");
         Player player3 = new Player(new PlayerId(3L), "Player3");
@@ -87,7 +87,7 @@ class BaseWeeklyRankingCalculatorTest {
     public void shouldCalculateWeeklyRankingTreatingMissingEntriesAsZeroPointsAndNotGivingAnyWinsOnInactiveDays() {
 
         //given
-        Game game1 = new Game(new GameId(1L), "Game1", ScoringSystem.STANDARD, RANKING_ZONE);
+        Game game1 = new Game(new GameId(1L), "Game1", ScoringSystem.STANDARD, RANKING_ZONE, true);
         Player player1 = new Player(new PlayerId(1L), "Player1");
         Player player2 = new Player(new PlayerId(2L), "Player2");
         Player player3 = new Player(new PlayerId(3L), "Player3");
@@ -130,7 +130,7 @@ class BaseWeeklyRankingCalculatorTest {
     public void shouldCalculateWeeklyRankingWithTiedDailyWinners() {
 
         //given
-        Game game1 = new Game(new GameId(1L), "Game1", ScoringSystem.STANDARD, RANKING_ZONE);
+        Game game1 = new Game(new GameId(1L), "Game1", ScoringSystem.STANDARD, RANKING_ZONE, true);
         Player player1 = new Player(new PlayerId(1L), "Player1");
         Player player2 = new Player(new PlayerId(2L), "Player2");
         Player player3 = new Player(new PlayerId(3L), "Player3");
@@ -166,7 +166,7 @@ class BaseWeeklyRankingCalculatorTest {
     public void shouldReturnEmptyWeeklyRankingWhenThereAreNoDailyRankings() {
 
         //given
-        Game game = new Game(new GameId(1L), "Game1", ScoringSystem.STANDARD, RANKING_ZONE);
+        Game game = new Game(new GameId(1L), "Game1", ScoringSystem.STANDARD, RANKING_ZONE, true);
         Week week = Week.of(2026, 4);
 
         var weeklyRankingCalculator = new BaseWeeklyRankingCalculator();

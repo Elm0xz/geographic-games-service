@@ -18,6 +18,7 @@ public record AddDailyEntryFailure(AddDailyEntryCommand failedCommand, List<Reas
 
     public enum Reason {
         UNKNOWN_GAME,
+        INACTIVE_GAME,
         UNKNOWN_PLAYER,
         INVALID_DATE, //TODO currently unused; re-use for dates earlier than the first game results once archival data is backfilled
         FUTURE_SUBMISSION,

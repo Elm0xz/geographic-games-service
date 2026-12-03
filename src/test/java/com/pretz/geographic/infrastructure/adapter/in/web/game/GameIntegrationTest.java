@@ -1,9 +1,14 @@
 package com.pretz.geographic.infrastructure.adapter.in.web.game;
 
 import com.pretz.geographic.application.domain.model.ScoringSystem;
+import com.pretz.geographic.application.domain.model.Week;
 import com.pretz.geographic.infrastructure.adapter.in.web.AbstractWebIntegrationTest;
+import com.pretz.geographic.infrastructure.adapter.out.persistence.dailyentry.DailyEntryJpaEntity;
+import com.pretz.geographic.infrastructure.adapter.out.persistence.dailyentry.DailyEntryJpaRepository;
 import com.pretz.geographic.infrastructure.adapter.out.persistence.game.GameJpaEntity;
 import com.pretz.geographic.infrastructure.adapter.out.persistence.game.GameJpaRepository;
+import com.pretz.geographic.infrastructure.adapter.out.persistence.player.PlayerJpaEntity;
+import com.pretz.geographic.infrastructure.adapter.out.persistence.player.PlayerJpaRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -20,6 +25,7 @@ import java.time.ZoneId;
 import java.util.List;
 
 import static com.pretz.geographic.TestTime.RANKING_ZONE;
+import static java.time.ZoneOffset.UTC;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @WithMockUser(roles = "USER_READ")
@@ -34,11 +40,17 @@ public class GameIntegrationTest extends AbstractWebIntegrationTest {
     private GameJpaRepository gameJpaRepository;
 
     @Autowired
+    private PlayerJpaRepository playerJpaRepository;
+
+    @Autowired
+    private DailyEntryJpaRepository dailyEntryJpaRepository;
+
+    @Autowired
     private JdbcTemplate jdbcTemplate;
 
     @BeforeEach
     void truncateGames() {
-        jdbcTemplate.execute("TRUNCATE TABLE game RESTART IDENTITY CASCADE");
+        jdbcTemplate.execute("TRUNCATE TABLE weekly_ranking, daily_entry, game, player RESTART IDENTITY CASCADE");
     }
 
     @Test
@@ -211,6 +223,106 @@ public class GameIntegrationTest extends AbstractWebIntegrationTest {
 
         assertThat(create("Geogrid"))
                 .hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void shouldDeactivateGame() {
+        //given
+        gameJpaRepository.save(new GameJpaEntity("Mapster", ScoringSystem.STANDARD, RANKING_ZONE));
+
+        //when, then
+        assertThat(deactivate(1))
+                .hasStatusOk()
+                .bodyJson()
+                .isStrictlyEqualTo("""
+                        { "id": 1, "name": "Mapster", "resetTimezone": "Europe/Warsaw" }
+                        """);
+        assertThatGameIsActive(false);
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void shouldReturnOkWhenDeactivatingInactiveGameAgain() {
+        //given
+        gameJpaRepository.save(new GameJpaEntity("Mapster", ScoringSystem.STANDARD, RANKING_ZONE));
+        assertThat(deactivate(1)).hasStatusOk();
+
+        //when, then
+        assertThat(deactivate(1))
+                .hasStatusOk();
+        assertThatGameIsActive(false);
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void shouldReturnNotFoundWhenDeactivatingUnknownGame() {
+
+        assertThat(deactivate(99))
+                .hasStatus(HttpStatus.NOT_FOUND)
+                .bodyJson()
+                .extractingPath("$.code").isEqualTo("NOT_FOUND");
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void shouldReturnConflictWhenDeactivatingGameWithEntriesInWeekWithoutRanking() {
+        //given
+        saveGameWithEntryIn(Week.of(2025, 2));
+
+        //when, then
+        assertThat(deactivate(1))
+                .hasStatus(HttpStatus.CONFLICT)
+                .bodyJson()
+                .hasPathSatisfying("$.code", code -> assertThat(code).isEqualTo("GAME_HAS_OPEN_WEEKS"))
+                .hasPathSatisfying("$.message", message -> assertThat(message).asString().contains("2025-W02"));
+        assertThatGameIsActive(true);
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void shouldDeactivateGameOnceWeeklyRankingOfItsEntriesIsPersisted() {
+        //given
+        var week = Week.of(2025, 2);
+        saveGameWithEntryIn(week);
+        assertThat(mockMvc.get().uri("/api/weekly-ranking")
+                .param("year", String.valueOf(week.year()))
+                .param("week", String.valueOf(week.week())))
+                .hasStatusOk();
+
+        //when, then
+        assertThat(deactivate(1))
+                .hasStatusOk();
+        assertThatGameIsActive(false);
+    }
+
+    @Test
+    @WithMockUser(roles = "USER_WRITE")
+    void shouldForbidDeactivatingGameForNonAdmin() {
+        //given
+        gameJpaRepository.save(new GameJpaEntity("Mapster", ScoringSystem.STANDARD, RANKING_ZONE));
+
+        //when, then
+        assertThat(deactivate(1))
+                .hasStatus(HttpStatus.FORBIDDEN);
+        assertThatGameIsActive(true);
+    }
+
+    private void saveGameWithEntryIn(Week week) {
+        var game = gameJpaRepository.save(new GameJpaEntity("Mapster", ScoringSystem.STANDARD, RANKING_ZONE));
+        var player = playerJpaRepository.save(new PlayerJpaEntity("Andrzej"));
+        var date = week.monday();
+        dailyEntryJpaRepository.save(new DailyEntryJpaEntity(game, player, date, 900, date.atTime(12, 0).toInstant(UTC)));
+    }
+
+    private void assertThatGameIsActive(boolean active) {
+        assertThat(gameJpaRepository.findAll())
+                .singleElement()
+                .satisfies(it -> assertThat(it.isActive()).isEqualTo(active));
+    }
+
+    private MockMvcTester.MockMvcRequestBuilder deactivate(long gameId) {
+        return mockMvc.post().uri(ENDPOINT + "/" + gameId + "/deactivation");
     }
 
     private MockMvcTester.MockMvcRequestBuilder create(String name) {

@@ -19,6 +19,7 @@ import com.pretz.geographic.application.domain.validation.dailyentry.DailyEntryR
 import com.pretz.geographic.application.domain.validation.dailyentry.DailyEntryReferenceValidationManager;
 import com.pretz.geographic.application.domain.validation.dailyentry.DailyEntryFutureSubmissionValidator;
 import com.pretz.geographic.application.domain.validation.dailyentry.DailyEntryGameValidator;
+import com.pretz.geographic.application.domain.validation.dailyentry.DailyEntryInactiveGameValidator;
 import com.pretz.geographic.application.domain.validation.dailyentry.DailyEntryPlayerValidator;
 import com.pretz.geographic.application.domain.validation.dailyentry.DailyEntryResetTimeValidator;
 import com.pretz.geographic.application.domain.validation.dailyentry.DailyEntryWeekClosureValidator;
@@ -87,7 +88,8 @@ class DailyEntriesServiceTest {
                 saveDailyEntryPort,
                 new DailyEntryReferenceValidationManager(loadGamePort, loadPlayerPort,
                         new DailyEntryReferenceChainValidator(
-                                List.of(new DailyEntryFutureSubmissionValidator(CLOCK), new DailyEntryGameValidator(), new DailyEntryPlayerValidator())
+                                List.of(new DailyEntryFutureSubmissionValidator(CLOCK), new DailyEntryGameValidator(),
+                                        new DailyEntryInactiveGameValidator(), new DailyEntryPlayerValidator())
                         )),
                 new DailyEntryContextualValidationManager(loadWeeklyRankingPort,
                         new DailyEntryContextualChainValidator(
@@ -102,7 +104,7 @@ class DailyEntriesServiceTest {
     void shouldAddAllValidEntriesInBatchAsNewEntries() {
 
         //given
-        Game game = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD, RANKING_ZONE);
+        Game game = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD, RANKING_ZONE, true);
         Player player1 = new Player(new PlayerId(1L), "Player1");
         Player player2 = new Player(new PlayerId(2L), "Player2");
         LocalDate date = TODAY.minusDays(10);
@@ -133,7 +135,7 @@ class DailyEntriesServiceTest {
     void shouldReturnUnknownGameFailureWhenGameIdNotFoundInBatch() {
 
         //given
-        Game game = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD, RANKING_ZONE);
+        Game game = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD, RANKING_ZONE, true);
         Player player = new Player(new PlayerId(1L), "Player1");
         LocalDate date = TODAY.minusDays(10);
         AddDailyEntryCommand command = command(99L, "UnknownGame", 1L, "Player1", date, 950);
@@ -158,7 +160,7 @@ class DailyEntriesServiceTest {
     void shouldReturnUnknownGameFailureWhenGameNameDoesNotMatchPersistedOneInBatch() {
 
         //given
-        Game game = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD, RANKING_ZONE);
+        Game game = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD, RANKING_ZONE, true);
         Player player = new Player(new PlayerId(1L), "Player1");
         LocalDate date = TODAY.minusDays(10);
         AddDailyEntryCommand command = command(1L, "WrongGameName", 1L, "Player1", date, 950);
@@ -179,10 +181,36 @@ class DailyEntriesServiceTest {
     }
 
     @Test
+    void shouldReturnInactiveGameFailureWhenGameIsInactive() {
+
+        //given
+        Game game = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD, RANKING_ZONE, false);
+        Player player = new Player(new PlayerId(1L), "Player1");
+        LocalDate date = TODAY.minusDays(10);
+        AddDailyEntryCommand command = command(1L, "Mapster", 1L, "Player1", date, 950);
+
+        //when
+        when(loadGamePort.loadGames(any())).thenReturn(List.of(game));
+        when(loadPlayerPort.loadPlayers(any())).thenReturn(List.of(player));
+        stubLookups();
+
+        AddDailyEntriesResult result = dailyEntriesService.addDailyEntries(List.of(command));
+
+        //then
+        assertThat(result.successList()).isEmpty();
+        assertThat(result.failureList()).singleElement().satisfies(failure -> {
+            assertThat(failure.failedCommand()).isEqualTo(command);
+            assertThat(failure.reasons()).containsExactly(AddDailyEntryFailure.Reason.INACTIVE_GAME);
+        });
+
+        verify(saveDailyEntryPort).saveAll(List.of());
+    }
+
+    @Test
     void shouldReturnUnknownPlayerFailureWhenPlayerIdNotFoundInBatch() {
 
         //given
-        Game game = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD, RANKING_ZONE);
+        Game game = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD, RANKING_ZONE, true);
         Player player = new Player(new PlayerId(1L), "Player1");
         LocalDate date = TODAY.minusDays(10);
         AddDailyEntryCommand command = command(1L, "Mapster", 99L, "UnknownPlayer", date, 950);
@@ -207,7 +235,7 @@ class DailyEntriesServiceTest {
     void shouldReturnUnknownPlayerFailureWhenPlayerNameDoesNotMatchPersistedOneInBatch() {
 
         //given
-        Game game = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD, RANKING_ZONE);
+        Game game = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD, RANKING_ZONE, true);
         Player player = new Player(new PlayerId(1L), "Player1");
         LocalDate date = TODAY.minusDays(10);
         AddDailyEntryCommand command = command(1L, "Mapster", 1L, "WrongName", date, 950);
@@ -231,7 +259,7 @@ class DailyEntriesServiceTest {
     void shouldReturnFutureTimestampFailureWhenSubmittedAtIsInFutureInBatch() {
 
         //given
-        Game game = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD, RANKING_ZONE);
+        Game game = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD, RANKING_ZONE, true);
         Player player = new Player(new PlayerId(1L), "Player1");
         LocalDate futureDate = TODAY.plusDays(1);
         AddDailyEntryCommand command = command(1L, "Mapster", 1L, "Player1", futureDate, 950);
@@ -256,7 +284,7 @@ class DailyEntriesServiceTest {
     void shouldValidateSubmissionTimeAgainstResetInGameTimezone(String zone, String submittedAt, boolean accepted) {
 
         //given
-        Game game = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD, ZoneId.of(zone));
+        Game game = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD, ZoneId.of(zone), true);
         Player player = new Player(new PlayerId(1L), "Player1");
         AddDailyEntryCommand command = command(1L, "Mapster", 1L, "Player1", LocalDate.of(2026, 8, 5), 950, Instant.parse(submittedAt));
 
@@ -296,7 +324,7 @@ class DailyEntriesServiceTest {
     void shouldAcceptEntryDatedAheadOfRankingZoneWhenGameHasAlreadyReset() {
 
         //given
-        Game game = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD, ZoneId.of("Pacific/Kiritimati"));
+        Game game = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD, ZoneId.of("Pacific/Kiritimati"), true);
         Player player = new Player(new PlayerId(1L), "Player1");
         AddDailyEntryCommand command = command(1L, "Mapster", 1L, "Player1", TODAY.plusDays(1), 950, NOW);
 
@@ -317,7 +345,7 @@ class DailyEntriesServiceTest {
     void shouldReturnIllegalTimestampFailureWhenDateIsInFutureButSubmittedAtIsNot() {
 
         //given
-        Game game = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD, RANKING_ZONE);
+        Game game = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD, RANKING_ZONE, true);
         Player player = new Player(new PlayerId(1L), "Player1");
         AddDailyEntryCommand command = command(1L, "Mapster", 1L, "Player1", TODAY.plusDays(1), 950, NOW);
 
@@ -338,7 +366,7 @@ class DailyEntriesServiceTest {
     void shouldReturnAListOfFailuresWhenDailyEntryHasManyViolations() {
 
         //given
-        Game game = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD, RANKING_ZONE);
+        Game game = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD, RANKING_ZONE, true);
         Player player = new Player(new PlayerId(1L), "Player1");
         LocalDate date = TODAY.minusDays(10);
         Instant submittedInFuture = NOW.plusMillis(1);
@@ -366,7 +394,7 @@ class DailyEntriesServiceTest {
     void shouldReturnWeekClosedFailureWhenWeekWasAlreadyCalculated() {
 
         //given
-        Game game = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD, RANKING_ZONE);
+        Game game = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD, RANKING_ZONE, true);
         Player player = new Player(new PlayerId(1L), "Player1");
         LocalDate date = TODAY.minusDays(10);
         AddDailyEntryCommand command = command(1L, "Mapster", 1L, "Player1", date, 950);
@@ -394,7 +422,7 @@ class DailyEntriesServiceTest {
     void shouldOnlySaveEntriesThatPassedValidationInMixedBatch() {
 
         //given
-        Game game = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD, RANKING_ZONE);
+        Game game = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD, RANKING_ZONE, true);
         Player player = new Player(new PlayerId(1L), "Player1");
         LocalDate validDate = TODAY.minusDays(10);
         LocalDate futureDate = TODAY.plusDays(1);
@@ -426,7 +454,7 @@ class DailyEntriesServiceTest {
     void shouldSaveOnlyEarliestEntryWhenBatchContainsDuplicates() {
 
         //given
-        Game game = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD, RANKING_ZONE);
+        Game game = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD, RANKING_ZONE, true);
         Player player = new Player(new PlayerId(1L), "Player1");
         LocalDate date = TODAY.minusDays(10);
         Instant early = date.atTime(8, 0).toInstant(UTC);
@@ -460,7 +488,7 @@ class DailyEntriesServiceTest {
     void shouldCorrectPersistedEntryAndSupersedeLaterOneInBatch() {
 
         //given
-        Game game = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD, RANKING_ZONE);
+        Game game = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD, RANKING_ZONE, true);
         Player player1 = new Player(new PlayerId(1L), "Player1");
         Player player2 = new Player(new PlayerId(2L), "Player2");
         LocalDate date = TODAY.minusDays(10);
@@ -507,7 +535,7 @@ class DailyEntriesServiceTest {
         var unknownGameUnknownPlayerFutureDate = command(1L, "UnknownGame", 99L, "UnknownPlayer", futureDate, 900);
 
         //when
-        when(loadGamePort.loadGames(any())).thenReturn(List.of(new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD, RANKING_ZONE)));
+        when(loadGamePort.loadGames(any())).thenReturn(List.of(new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD, RANKING_ZONE, true)));
         when(loadPlayerPort.loadPlayers(any())).thenReturn(List.of(new Player(new PlayerId(1L), "Player1")));
         stubLookups();
 

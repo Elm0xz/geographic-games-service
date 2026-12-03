@@ -25,6 +25,9 @@ public interface DailyEntryJpaRepository extends JpaRepository<DailyEntryJpaEnti
     @EntityGraph(attributePaths = {"game", "player"})
     List<DailyEntryJpaEntity> findByGame_IdInAndEntryDateIn(Collection<Long> gameIds, Collection<LocalDate> entryDates);
 
+    @Query("select distinct e.entryDate from DailyEntryJpaEntity e where e.game.id = :gameId")
+    List<LocalDate> findDistinctEntryDatesByGameId(@Param("gameId") Long gameId);
+
     /**
      * Guarded update: optimistic locking on {@code submittedAt}. A batch reads persisted entries and writes its
      * corrections in two separate transactions, so a concurrent batch may change the entry in between. The update

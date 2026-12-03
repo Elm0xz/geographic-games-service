@@ -19,6 +19,19 @@ Content-Type: application/json
       "date": "2026-12-01",
       "points" : 568,
       "submittedAt": "2026-12-01T07:00:00Z"
+    },
+    {
+      "game": {
+        "id" : 2,
+        "name": "Mapster"
+      },
+      "player": {
+        "id" : 1,
+        "name": "Andrzej"
+      },
+      "date": "2026-12-01",
+      "points" : 994,
+      "submittedAt": "2026-12-01T09:00:00Z"
     }
   ]
 }
@@ -70,6 +83,10 @@ Content-Type: application/json
 GET http://localhost:8080/api/games/1
 Authorization: Basic reader reader
 
+### Send deactivate game by id POST request
+POST http://localhost:8080/api/games/2/deactivation
+Authorization: Basic admin admin
+
 ### Send create player POST request
 POST http://localhost:8080/api/players
 Authorization: Basic admin admin
@@ -82,3 +99,4 @@ Content-Type: application/json
 ### Send get player by id GET request
 GET http://localhost:8080/api/players/1
 Authorization: Basic reader reader
+

@@ -42,4 +42,20 @@ public interface GameApi {
      */
     @PostMapping
     ResponseEntity<GameResponseDto> createGame(@Valid @RequestBody CreateGameRequestDto createGameRequestDto);
+
+    /**
+     * Deactivates a game. Admin only. An inactive game accepts no new daily entries and is left out of the daily
+     * ranking for a date and of the weekly ranking calculation. Deactivation can't be undone; deactivating an
+     * inactive game changes nothing.
+     *
+     * <h2>Responses</h2>
+     * <ul>
+     *     <li><b>200 OK</b>: the deactivated game.</li>
+     *     <li><b>404 Not Found</b> ({@code NOT_FOUND}): the game doesn't exist.</li>
+     *     <li><b>409 Conflict</b> ({@code GAME_HAS_OPEN_WEEKS}): the game has daily entries in a week whose weekly
+     *     ranking hasn't been persisted yet.</li>
+     * </ul>
+     */
+    @PostMapping("/{gameId}/deactivation")
+    ResponseEntity<GameResponseDto> deactivateGame(@PathVariable Long gameId);
 }

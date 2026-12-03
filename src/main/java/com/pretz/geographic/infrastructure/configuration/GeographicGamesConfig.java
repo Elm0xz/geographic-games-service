@@ -14,6 +14,7 @@ import com.pretz.geographic.application.domain.service.GameService;
 import com.pretz.geographic.application.domain.service.PlayerService;
 import com.pretz.geographic.application.domain.validation.dailyentry.DailyEntryFutureSubmissionValidator;
 import com.pretz.geographic.application.domain.validation.dailyentry.DailyEntryGameValidator;
+import com.pretz.geographic.application.domain.validation.dailyentry.DailyEntryInactiveGameValidator;
 import com.pretz.geographic.application.domain.validation.dailyentry.DailyEntryPlayerValidator;
 import com.pretz.geographic.application.domain.service.WeeklyRankingCalculator;
 import com.pretz.geographic.application.domain.service.WeeklyRankingService;
@@ -33,6 +34,7 @@ import com.pretz.geographic.application.port.out.SaveDailyEntryPort;
 import com.pretz.geographic.application.port.out.SaveGamePort;
 import com.pretz.geographic.application.port.out.SavePlayerPort;
 import com.pretz.geographic.application.port.out.SaveWeeklyRankingPort;
+import com.pretz.geographic.application.port.out.UpdateGameStatePort;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -84,8 +86,14 @@ public class GeographicGamesConfig {
     }
 
     @Bean
-    GameService gameService(LoadGamePort loadGamePort, SaveGamePort saveGamePort, RankingProperties rankingProperties) {
-        return new GameService(loadGamePort, saveGamePort, rankingProperties.timezone());
+    GameService gameService(LoadGamePort loadGamePort,
+                            SaveGamePort saveGamePort,
+                            UpdateGameStatePort updateGameStatePort,
+                            LoadDailyEntriesPort loadDailyEntriesPort,
+                            LoadWeeklyRankingPort loadWeeklyRankingPort,
+                            RankingProperties rankingProperties) {
+        return new GameService(loadGamePort, saveGamePort, updateGameStatePort, loadDailyEntriesPort,
+                loadWeeklyRankingPort, rankingProperties.timezone());
     }
 
     @Bean
@@ -129,9 +137,10 @@ public class GeographicGamesConfig {
     @Primary
     DailyEntryReferenceValidator dailyEntryReferenceValidator(DailyEntryFutureSubmissionValidator dailyEntryFutureSubmissionValidator,
                                                               DailyEntryGameValidator dailyEntryGameValidator,
+                                                              DailyEntryInactiveGameValidator dailyEntryInactiveGameValidator,
                                                               DailyEntryPlayerValidator dailyEntryPlayerValidator) {
-        return new DailyEntryReferenceChainValidator(List.of(
-                dailyEntryFutureSubmissionValidator, dailyEntryGameValidator, dailyEntryPlayerValidator));
+        return new DailyEntryReferenceChainValidator(List.of(dailyEntryFutureSubmissionValidator,
+                dailyEntryGameValidator, dailyEntryInactiveGameValidator, dailyEntryPlayerValidator));
     }
 
     @Bean
@@ -142,6 +151,11 @@ public class GeographicGamesConfig {
     @Bean
     DailyEntryGameValidator gameValidator() {
         return new DailyEntryGameValidator();
+    }
+
+    @Bean
+    DailyEntryInactiveGameValidator inactiveGameValidator() {
+        return new DailyEntryInactiveGameValidator();
     }
 
     @Bean

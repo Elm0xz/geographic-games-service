@@ -66,8 +66,8 @@ class WeeklyRankingPersistenceAdapterTest extends AbstractPostgresDataJpaTest {
         PlayerJpaEntity savedPlayer1 = playerRepository.save(new PlayerJpaEntity("Player1"));
         PlayerJpaEntity savedPlayer2 = playerRepository.save(new PlayerJpaEntity("Player2"));
 
-        game1 = new Game(new GameId(savedGame1.getId()), savedGame1.getName(), savedGame1.getScoringSystem(), savedGame1.getResetTimezone());
-        game2 = new Game(new GameId(savedGame2.getId()), savedGame2.getName(), savedGame2.getScoringSystem(), savedGame2.getResetTimezone());
+        game1 = new Game(new GameId(savedGame1.getId()), savedGame1.getName(), savedGame1.getScoringSystem(), savedGame1.getResetTimezone(), true);
+        game2 = new Game(new GameId(savedGame2.getId()), savedGame2.getName(), savedGame2.getScoringSystem(), savedGame2.getResetTimezone(), true);
         player1 = new Player(new PlayerId(savedPlayer1.getId()), savedPlayer1.getName());
         player2 = new Player(new PlayerId(savedPlayer2.getId()), savedPlayer2.getName());
     }

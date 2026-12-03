@@ -36,7 +36,7 @@ public class SecurityConfig {
                 .httpBasic(Customizer.withDefaults())
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                        .requestMatchers(POST, "/api/games", "/api/players").hasRole(ADMIN)
+                        .requestMatchers(POST, "/api/games", "/api/games/*/deactivation", "/api/players").hasRole(ADMIN)
                         .requestMatchers(POST, "/api/daily-entries").hasRole(USER_WRITE)
                         .requestMatchers(GET, "/api/weekly-ranking").hasRole(USER_WRITE)
                         .requestMatchers(GET, "/api/**").hasRole(USER_READ)
