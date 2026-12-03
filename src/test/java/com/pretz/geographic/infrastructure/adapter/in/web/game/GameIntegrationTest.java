@@ -1,6 +1,7 @@
 package com.pretz.geographic.infrastructure.adapter.in.web.game;
 
 import com.pretz.geographic.application.domain.model.ScoringSystem;
+import com.pretz.geographic.application.domain.model.Week;
 import com.pretz.geographic.infrastructure.adapter.in.web.AbstractWebIntegrationTest;
 import com.pretz.geographic.infrastructure.adapter.out.persistence.dailyentry.DailyEntryJpaEntity;
 import com.pretz.geographic.infrastructure.adapter.out.persistence.dailyentry.DailyEntryJpaRepository;
@@ -20,7 +21,6 @@ import org.springframework.security.test.context.support.WithAnonymousUser;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
-import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 
@@ -67,9 +67,9 @@ public class GameIntegrationTest extends AbstractWebIntegrationTest {
                 .bodyJson()
                 .isStrictlyEqualTo("""
                         [
-                          { "id": 3, "name": "Geogrid", "resetTimezone": "Europe/Warsaw", "active": true },
-                          { "id": 2, "name": "Mapster", "resetTimezone": "Europe/Warsaw", "active": true },
-                          { "id": 1, "name": "WhenTaken", "resetTimezone": "Europe/Warsaw", "active": true }
+                          { "id": 3, "name": "Geogrid", "resetTimezone": "Europe/Warsaw" },
+                          { "id": 2, "name": "Mapster", "resetTimezone": "Europe/Warsaw" },
+                          { "id": 1, "name": "WhenTaken", "resetTimezone": "Europe/Warsaw" }
                         ]
                         """);
     }
@@ -93,7 +93,7 @@ public class GameIntegrationTest extends AbstractWebIntegrationTest {
                 .hasStatusOk()
                 .bodyJson()
                 .isStrictlyEqualTo("""
-                        { "id": 1, "name": "Mapster", "resetTimezone": "Europe/Warsaw", "active": true }
+                        { "id": 1, "name": "Mapster", "resetTimezone": "Europe/Warsaw" }
                         """);
     }
 
@@ -116,7 +116,7 @@ public class GameIntegrationTest extends AbstractWebIntegrationTest {
                 .hasHeader("Location", "http://localhost" + ENDPOINT + "/1")
                 .bodyJson()
                 .isStrictlyEqualTo("""
-                        { "id": 1, "name": "%s", "resetTimezone": "Europe/Warsaw", "active": true }
+                        { "id": 1, "name": "%s", "resetTimezone": "Europe/Warsaw" }
                         """.formatted(name));
     }
 
@@ -236,26 +236,22 @@ public class GameIntegrationTest extends AbstractWebIntegrationTest {
                 .hasStatusOk()
                 .bodyJson()
                 .isStrictlyEqualTo("""
-                        { "id": 1, "name": "Mapster", "resetTimezone": "Europe/Warsaw", "active": false }
+                        { "id": 1, "name": "Mapster", "resetTimezone": "Europe/Warsaw" }
                         """);
-        assertThat(mockMvc.get().uri(ENDPOINT))
-                .hasStatusOk()
-                .bodyJson()
-                .extractingPath("$[0].active").isEqualTo(false);
+        assertThatGameIsActive(false);
     }
 
     @Test
     @WithMockUser(roles = "ADMIN")
-    void shouldReturnInactiveGameWhenDeactivatingItAgain() {
+    void shouldReturnOkWhenDeactivatingInactiveGameAgain() {
         //given
         gameJpaRepository.save(new GameJpaEntity("Mapster", ScoringSystem.STANDARD, RANKING_ZONE));
         assertThat(deactivate(1)).hasStatusOk();
 
         //when, then
         assertThat(deactivate(1))
-                .hasStatusOk()
-                .bodyJson()
-                .extractingPath("$.active").isEqualTo(false);
+                .hasStatusOk();
+        assertThatGameIsActive(false);
     }
 
     @Test
@@ -272,7 +268,7 @@ public class GameIntegrationTest extends AbstractWebIntegrationTest {
     @WithMockUser(roles = "ADMIN")
     void shouldReturnConflictWhenDeactivatingGameWithEntriesInWeekWithoutRanking() {
         //given
-        saveGameWithEntriesInWeek2Of2025();
+        saveGameWithEntryIn(Week.of(2025, 2));
 
         //when, then
         assertThat(deactivate(1))
@@ -280,24 +276,24 @@ public class GameIntegrationTest extends AbstractWebIntegrationTest {
                 .bodyJson()
                 .hasPathSatisfying("$.code", code -> assertThat(code).isEqualTo("GAME_HAS_OPEN_WEEKS"))
                 .hasPathSatisfying("$.message", message -> assertThat(message).asString().contains("2025-W02"));
-        assertThat(gameJpaRepository.findAll())
-                .singleElement()
-                .satisfies(it -> assertThat(it.isActive()).isTrue());
+        assertThatGameIsActive(true);
     }
 
     @Test
     @WithMockUser(roles = "ADMIN")
     void shouldDeactivateGameOnceWeeklyRankingOfItsEntriesIsPersisted() {
         //given
-        saveGameWithEntriesInWeek2Of2025();
-        assertThat(mockMvc.get().uri("/api/weekly-ranking").param("year", "2025").param("week", "2"))
+        var week = Week.of(2025, 2);
+        saveGameWithEntryIn(week);
+        assertThat(mockMvc.get().uri("/api/weekly-ranking")
+                .param("year", String.valueOf(week.year()))
+                .param("week", String.valueOf(week.week())))
                 .hasStatusOk();
 
         //when, then
         assertThat(deactivate(1))
-                .hasStatusOk()
-                .bodyJson()
-                .extractingPath("$.active").isEqualTo(false);
+                .hasStatusOk();
+        assertThatGameIsActive(false);
     }
 
     @Test
@@ -309,16 +305,20 @@ public class GameIntegrationTest extends AbstractWebIntegrationTest {
         //when, then
         assertThat(deactivate(1))
                 .hasStatus(HttpStatus.FORBIDDEN);
-        assertThat(gameJpaRepository.findAll())
-                .singleElement()
-                .satisfies(it -> assertThat(it.isActive()).isTrue());
+        assertThatGameIsActive(true);
     }
 
-    private void saveGameWithEntriesInWeek2Of2025() {
+    private void saveGameWithEntryIn(Week week) {
         var game = gameJpaRepository.save(new GameJpaEntity("Mapster", ScoringSystem.STANDARD, RANKING_ZONE));
         var player = playerJpaRepository.save(new PlayerJpaEntity("Andrzej"));
-        var date = LocalDate.of(2025, 1, 7);
+        var date = week.monday();
         dailyEntryJpaRepository.save(new DailyEntryJpaEntity(game, player, date, 900, date.atTime(12, 0).toInstant(UTC)));
+    }
+
+    private void assertThatGameIsActive(boolean active) {
+        assertThat(gameJpaRepository.findAll())
+                .singleElement()
+                .satisfies(it -> assertThat(it.isActive()).isEqualTo(active));
     }
 
     private MockMvcTester.MockMvcRequestBuilder deactivate(long gameId) {
