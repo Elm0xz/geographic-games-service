@@ -34,7 +34,7 @@ import static com.pretz.geographic.TestTime.TODAY;
 import static java.time.ZoneOffset.UTC;
 import static org.assertj.core.api.Assertions.assertThat;
 
-@WithMockUser(roles = "USER_READ")
+@WithMockUser(authorities = "REPORTS")
 public class WeeklyRankingReportIntegrationTest extends AbstractWebIntegrationTest {
 
     private static final String ENDPOINT = "/api/reports/weekly-rankings";

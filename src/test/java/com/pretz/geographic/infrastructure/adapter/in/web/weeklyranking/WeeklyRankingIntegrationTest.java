@@ -30,7 +30,7 @@ import static com.pretz.geographic.TestTime.RANKING_ZONE;
 import static java.time.ZoneOffset.UTC;
 import static org.assertj.core.api.Assertions.assertThat;
 
-@WithMockUser(roles = "USER_WRITE")
+@WithMockUser(authorities = "RANKINGS")
 public class WeeklyRankingIntegrationTest extends AbstractWebIntegrationTest {
 
     private static final String ENDPOINT = "/api/weekly-ranking";

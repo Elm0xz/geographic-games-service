@@ -9,5 +9,7 @@ public interface GetGamesUseCase {
 
     List<Game> getAllGames();
 
+    List<Game> getActiveGames();
+
     Game getGame(GameId gameId);
 }

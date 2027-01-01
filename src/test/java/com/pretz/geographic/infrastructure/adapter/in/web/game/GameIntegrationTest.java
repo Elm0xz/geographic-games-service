@@ -28,7 +28,7 @@ import static com.pretz.geographic.TestTime.RANKING_ZONE;
 import static java.time.ZoneOffset.UTC;
 import static org.assertj.core.api.Assertions.assertThat;
 
-@WithMockUser(roles = "USER_READ")
+@WithMockUser(authorities = "RANKINGS")
 public class GameIntegrationTest extends AbstractWebIntegrationTest {
 
     private static final String ENDPOINT = "/api/games";
@@ -54,12 +54,13 @@ public class GameIntegrationTest extends AbstractWebIntegrationTest {
     }
 
     @Test
-    void shouldReturnAllGamesSortedByName() {
+    void shouldReturnOnlyActiveGamesSortedByName() {
         //given
         gameJpaRepository.saveAll(List.of(
                 new GameJpaEntity("WhenTaken", ScoringSystem.STANDARD, RANKING_ZONE),
                 new GameJpaEntity("Mapster", ScoringSystem.STANDARD, RANKING_ZONE),
-                new GameJpaEntity("Geogrid", ScoringSystem.STANDARD, RANKING_ZONE)));
+                new GameJpaEntity("Geogrid", ScoringSystem.STANDARD, RANKING_ZONE),
+                inactiveGame("Globle")));
 
         //when, then
         assertThat(mockMvc.get().uri(ENDPOINT))
@@ -75,8 +76,11 @@ public class GameIntegrationTest extends AbstractWebIntegrationTest {
     }
 
     @Test
-    void shouldReturnEmptyListWhenNoGamesExist() {
+    void shouldReturnEmptyListWhenNoGamesAreActive() {
+        //given
+        gameJpaRepository.save(inactiveGame("Mapster"));
 
+        //when, then
         assertThat(mockMvc.get().uri(ENDPOINT))
                 .hasStatusOk()
                 .bodyJson()
@@ -98,6 +102,18 @@ public class GameIntegrationTest extends AbstractWebIntegrationTest {
     }
 
     @Test
+    void shouldReturnInactiveGameById() {
+        //given
+        gameJpaRepository.save(inactiveGame("Mapster"));
+
+        //when, then
+        assertThat(mockMvc.get().uri(ENDPOINT + "/1"))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.name").isEqualTo("Mapster");
+    }
+
+    @Test
     void shouldReturnNotFoundWhenGameDoesNotExist() {
 
         assertThat(mockMvc.get().uri(ENDPOINT + "/99"))
@@ -108,7 +124,7 @@ public class GameIntegrationTest extends AbstractWebIntegrationTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"Geogrid", "Łódź Quiz", "Geo-Guess 2", "O'Brien", "map_ster.v2", "Ä"})
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(authorities = "SETUP")
     void shouldCreateGameWithValidName(String name) {
 
         assertThat(create(name))
@@ -121,7 +137,7 @@ public class GameIntegrationTest extends AbstractWebIntegrationTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(authorities = "SETUP")
     void shouldReturnConflictWhenGameNameIsTaken() {
         //given
         gameJpaRepository.save(new GameJpaEntity("Mapster", ScoringSystem.STANDARD, RANKING_ZONE));
@@ -134,7 +150,7 @@ public class GameIntegrationTest extends AbstractWebIntegrationTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(authorities = "SETUP")
     void shouldCreateGameWhoseNameDiffersOnlyInCase() {
         //given
         gameJpaRepository.save(new GameJpaEntity("Mapster", ScoringSystem.STANDARD, RANKING_ZONE));
@@ -147,7 +163,7 @@ public class GameIntegrationTest extends AbstractWebIntegrationTest {
     @ParameterizedTest
     @ValueSource(strings = {"", "   ", " Mapster", "Mapster ", "-Mapster", "Map$ter", "Map<b>ster", "Mapster!",
             "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"})
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(authorities = "SETUP")
     void shouldRejectInvalidGameName(String name) {
 
         assertThat(create(name))
@@ -157,7 +173,7 @@ public class GameIntegrationTest extends AbstractWebIntegrationTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(authorities = "SETUP")
     void shouldRejectGameWithUnknownScoringSystem() {
 
         assertThat(mockMvc.post().uri(ENDPOINT)
@@ -171,7 +187,7 @@ public class GameIntegrationTest extends AbstractWebIntegrationTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(authorities = "SETUP")
     void shouldCreateGameWithStandardScoringSystemWhenNoneGiven() {
 
         assertThat(mockMvc.post().uri(ENDPOINT)
@@ -186,7 +202,7 @@ public class GameIntegrationTest extends AbstractWebIntegrationTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(authorities = "SETUP")
     void shouldCreateGameWithGivenResetTimezone() {
 
         assertThat(createWithResetTimezone("America/New_York"))
@@ -199,7 +215,7 @@ public class GameIntegrationTest extends AbstractWebIntegrationTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(authorities = "SETUP")
     void shouldRejectGameWithUnknownResetTimezone() {
 
         assertThat(createWithResetTimezone("Europe/Atlantis"))
@@ -210,8 +226,8 @@ public class GameIntegrationTest extends AbstractWebIntegrationTest {
     }
 
     @Test
-    @WithMockUser(roles = "USER_WRITE")
-    void shouldForbidCreatingGameForNonAdmin() {
+    @WithMockUser(authorities = "RANKINGS")
+    void shouldForbidCreatingGameWithoutSetupPermission() {
 
         assertThat(create("Geogrid"))
                 .hasStatus(HttpStatus.FORBIDDEN);
@@ -226,7 +242,7 @@ public class GameIntegrationTest extends AbstractWebIntegrationTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(authorities = "SETUP")
     void shouldDeactivateGame() {
         //given
         gameJpaRepository.save(new GameJpaEntity("Mapster", ScoringSystem.STANDARD, RANKING_ZONE));
@@ -242,7 +258,7 @@ public class GameIntegrationTest extends AbstractWebIntegrationTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(authorities = "SETUP")
     void shouldReturnOkWhenDeactivatingInactiveGameAgain() {
         //given
         gameJpaRepository.save(new GameJpaEntity("Mapster", ScoringSystem.STANDARD, RANKING_ZONE));
@@ -255,7 +271,7 @@ public class GameIntegrationTest extends AbstractWebIntegrationTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(authorities = "SETUP")
     void shouldReturnNotFoundWhenDeactivatingUnknownGame() {
 
         assertThat(deactivate(99))
@@ -265,7 +281,7 @@ public class GameIntegrationTest extends AbstractWebIntegrationTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(authorities = "SETUP")
     void shouldReturnConflictWhenDeactivatingGameWithEntriesInWeekWithoutRanking() {
         //given
         saveGameWithEntryIn(Week.of(2025, 2));
@@ -280,7 +296,7 @@ public class GameIntegrationTest extends AbstractWebIntegrationTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(authorities = {"SETUP", "RANKINGS"})
     void shouldDeactivateGameOnceWeeklyRankingOfItsEntriesIsPersisted() {
         //given
         var week = Week.of(2025, 2);
@@ -297,8 +313,8 @@ public class GameIntegrationTest extends AbstractWebIntegrationTest {
     }
 
     @Test
-    @WithMockUser(roles = "USER_WRITE")
-    void shouldForbidDeactivatingGameForNonAdmin() {
+    @WithMockUser(authorities = "RANKINGS")
+    void shouldForbidDeactivatingGameWithoutSetupPermission() {
         //given
         gameJpaRepository.save(new GameJpaEntity("Mapster", ScoringSystem.STANDARD, RANKING_ZONE));
 
@@ -306,6 +322,12 @@ public class GameIntegrationTest extends AbstractWebIntegrationTest {
         assertThat(deactivate(1))
                 .hasStatus(HttpStatus.FORBIDDEN);
         assertThatGameIsActive(true);
+    }
+
+    private static GameJpaEntity inactiveGame(String name) {
+        var game = new GameJpaEntity(name, ScoringSystem.STANDARD, RANKING_ZONE);
+        game.deactivate();
+        return game;
     }
 
     private void saveGameWithEntryIn(Week week) {

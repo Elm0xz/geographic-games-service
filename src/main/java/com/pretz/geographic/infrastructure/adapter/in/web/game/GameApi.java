@@ -16,20 +16,21 @@ import java.util.List;
 public interface GameApi {
 
     /**
-     * Returns all games registered in the system, sorted alphabetically by name.
+     * Returns active games, sorted alphabetically by name.
      */
     @GetMapping
-    ResponseEntity<List<GameResponseDto>> getAllGames();
+    ResponseEntity<List<GameResponseDto>> getActiveGames();
 
     /**
-     * Returns the game with the given id, or {@code 404 NOT_FOUND} when it doesn't exist.
+     * Returns the game with the given id, active or not, or {@code 404 NOT_FOUND} when it doesn't exist.
      */
     @GetMapping("/{gameId}")
     ResponseEntity<GameResponseDto> getGame(@PathVariable Long gameId);
 
     /**
-     * Creates a game. Admin only. The scoring system defaults to {@code STANDARD} and the reset timezone (zone in
-     * which the game publishes a new puzzle at midnight, e.g. {@code Europe/Warsaw}) to the ranking timezone when omitted.
+     * Creates a game. Requires the {@code SETUP} permission. The scoring system defaults to {@code STANDARD} and the
+     * reset timezone (zone in which the game publishes a new puzzle at midnight, e.g. {@code Europe/Warsaw}) to the
+     * ranking timezone when omitted.
      *
      * <h2>Responses</h2>
      * <ul>
@@ -44,9 +45,9 @@ public interface GameApi {
     ResponseEntity<GameResponseDto> createGame(@Valid @RequestBody CreateGameRequestDto createGameRequestDto);
 
     /**
-     * Deactivates a game. Admin only. An inactive game accepts no new daily entries and is left out of the daily
-     * ranking for a date and of the weekly ranking calculation. Deactivation can't be undone; deactivating an
-     * inactive game changes nothing.
+     * Deactivates a game. Requires the {@code SETUP} permission. An inactive game accepts no new daily entries and is
+     * left out of the daily ranking for a date and of the weekly ranking calculation. Deactivation can't be undone;
+     * deactivating an inactive game changes nothing.
      *
      * <h2>Responses</h2>
      * <ul>

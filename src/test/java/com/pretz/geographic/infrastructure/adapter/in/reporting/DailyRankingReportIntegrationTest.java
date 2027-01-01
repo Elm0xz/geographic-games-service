@@ -27,7 +27,7 @@ import static com.pretz.geographic.TestTime.RANKING_ZONE;
 import static com.pretz.geographic.TestTime.TODAY;
 import static org.assertj.core.api.Assertions.assertThat;
 
-@WithMockUser(roles = "USER_READ")
+@WithMockUser(authorities = "REPORTS")
 public class DailyRankingReportIntegrationTest extends AbstractWebIntegrationTest {
 
     private static final Instant SUBMITTED_AT = Instant.parse("2026-04-08T10:00:00Z");

@@ -51,6 +51,13 @@ public class GameService implements GetGamesUseCase, CreateGameUseCase, Deactiva
     }
 
     @Override
+    public List<Game> getActiveGames() {
+        return loadGamePort.loadActiveGames().stream()
+                .sorted()
+                .toList();
+    }
+
+    @Override
     public Game getGame(GameId gameId) {
         return loadGamePort.loadGames(List.of(gameId.id())).stream()
                 .findFirst()

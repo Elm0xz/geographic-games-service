@@ -2,6 +2,21 @@
 
 Decisions and assumptions that are not evident from a single place in the code. Newest entries go at the top.
 
+## 4. Roles list their permissions explicitly and are named by capability (GEOG-31)
+
+**Context:** Roles used to form a hierarchy in which each role inherited everything below it, so a user who only submits
+results could also read reports. Reporting and the rest of the API serve different purposes and need separate access.
+
+**Decision:** Endpoint rules check permissions (`REPORTS`, `RANKINGS`, `SETUP`), and each role (`REPORTING`, `RANKING`,
+`ADMIN`) lists its permissions explicitly, without inheritance. Roles are named after what they allow, not after the
+client using them: the service doesn't know who its clients are, and assigning roles to them is a matter of deployment
+configuration.
+
+**Consequences:** No role gets access implicitly: a new permission has to be added to every role that needs it,
+including `ADMIN`. Reporting can't use endpoints outside `/api/reports/**`, so the lists of games and players are
+available there separately. `GET /api/games` returns only active games, while the report lists all of them with their
+state.
+
 ## 3. A game can be deactivated only when all its weeks with entries are ranked (GEOG-18)
 
 **Context:** An inactive game accepts no new entries and is left out of the weekly ranking calculation. A week of an

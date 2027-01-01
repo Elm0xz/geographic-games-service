@@ -12,6 +12,7 @@ import com.pretz.geographic.infrastructure.adapter.out.persistence.game.GameJpaE
 import com.pretz.geographic.infrastructure.adapter.out.persistence.game.GameJpaRepository;
 import com.pretz.geographic.infrastructure.adapter.out.persistence.player.PlayerJpaEntity;
 import com.pretz.geographic.infrastructure.adapter.out.persistence.player.PlayerJpaRepository;
+import com.pretz.geographic.infrastructure.configuration.Role;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -247,7 +248,7 @@ class DailyEntriesConcurrencyIntegrationTest extends AbstractWebIntegrationTest 
     private Outcome send(String body) throws Exception {
         // Authentication goes on the request itself: @WithMockUser is thread-bound and requests run on executor threads
         var response = mockMvc.perform(post(ENDPOINT)
-                        .with(user("writer").roles("USER_WRITE"))
+                        .with(user("user").authorities(Role.RANKING.permissions()))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andReturn()

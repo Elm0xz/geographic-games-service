@@ -19,7 +19,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@WithMockUser(roles = "USER_READ")
+@WithMockUser(authorities = "RANKINGS")
 public class PlayerIntegrationTest extends AbstractWebIntegrationTest {
 
     private static final String ENDPOINT = "/api/players";
@@ -91,7 +91,7 @@ public class PlayerIntegrationTest extends AbstractWebIntegrationTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"Łucja", "Jan Kowalski", "Anna-Maria 2", "O'Brien", "jan_kowalski.v2", "Ä"})
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(authorities = "SETUP")
     void shouldCreatePlayerWithValidName(String name) {
 
         assertThat(create(name))
@@ -104,7 +104,7 @@ public class PlayerIntegrationTest extends AbstractWebIntegrationTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(authorities = "SETUP")
     void shouldReturnConflictWhenPlayerNameIsTaken() {
         //given
         playerJpaRepository.save(new PlayerJpaEntity("Andrzej"));
@@ -117,7 +117,7 @@ public class PlayerIntegrationTest extends AbstractWebIntegrationTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(authorities = "SETUP")
     void shouldCreatePlayerWhoseNameDiffersOnlyInCase() {
         //given
         playerJpaRepository.save(new PlayerJpaEntity("Andrzej"));
@@ -130,7 +130,7 @@ public class PlayerIntegrationTest extends AbstractWebIntegrationTest {
     @ParameterizedTest
     @ValueSource(strings = {"", "   ", " Andrzej", "Andrzej ", "-Andrzej", "Andrz$ej", "Andrz<b>ej", "Andrzej!",
             "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"})
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(authorities = "SETUP")
     void shouldRejectInvalidPlayerName(String name) {
 
         assertThat(create(name))
@@ -140,8 +140,8 @@ public class PlayerIntegrationTest extends AbstractWebIntegrationTest {
     }
 
     @Test
-    @WithMockUser(roles = "USER_WRITE")
-    void shouldForbidCreatingPlayerForNonAdmin() {
+    @WithMockUser(authorities = "RANKINGS")
+    void shouldForbidCreatingPlayerWithoutSetupPermission() {
 
         assertThat(create("Łucja"))
                 .hasStatus(HttpStatus.FORBIDDEN);

@@ -29,10 +29,9 @@ public class GameController implements GameApi {
         this.deactivateGameUseCase = deactivateGameUseCase;
     }
 
-    //TODO [GEOG-31] also returns inactive games, which the bot API can't tell apart; move to reporting
     @Override
-    public ResponseEntity<List<GameResponseDto>> getAllGames() {
-        return ResponseEntity.ok(getGamesUseCase.getAllGames().stream()
+    public ResponseEntity<List<GameResponseDto>> getActiveGames() {
+        return ResponseEntity.ok(getGamesUseCase.getActiveGames().stream()
                 .map(GameResponseDto::new).toList());
     }
 

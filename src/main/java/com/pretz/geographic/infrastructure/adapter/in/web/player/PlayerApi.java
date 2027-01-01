@@ -28,7 +28,7 @@ public interface PlayerApi {
     ResponseEntity<PlayerResponseDto> getPlayer(@PathVariable Long playerId);
 
     /**
-     * Creates a player. Admin only.
+     * Creates a player. Requires the {@code SETUP} permission.
      *
      * <h2>Responses</h2>
      * <ul>

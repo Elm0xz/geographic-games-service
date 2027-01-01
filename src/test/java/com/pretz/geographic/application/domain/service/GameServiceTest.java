@@ -85,6 +85,18 @@ class GameServiceTest {
     }
 
     @Test
+    void shouldReturnActiveGamesSortedByName() {
+        //given
+        var whenTaken = new Game(new GameId(1L), "WhenTaken", ScoringSystem.STANDARD, RANKING_ZONE, true);
+        var mapster = new Game(new GameId(2L), "Mapster", ScoringSystem.STANDARD, RANKING_ZONE, true);
+        when(loadGamePort.loadActiveGames()).thenReturn(List.of(whenTaken, mapster));
+        //when
+        var result = gameService.getActiveGames();
+        //then
+        assertThat(result).containsExactly(mapster, whenTaken);
+    }
+
+    @Test
     void shouldReturnGameById() {
         //given
         var existing = new Game(new GameId(1L), "Mapster", ScoringSystem.STANDARD, RANKING_ZONE, true);
